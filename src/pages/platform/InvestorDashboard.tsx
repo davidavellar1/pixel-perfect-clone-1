@@ -168,7 +168,7 @@ const InvestorDashboard = () => {
   // Elapsed working days are measured from the logged introduction, not from a stage transition.
   const overallConversion = interests.length ? (interests.filter((interest) => normaliseStage(interest.stage) === "closed").length / interests.length) * 100 : 0;
   const stageDurations = requests.flatMap(request => request.introduction_logged_at ? [workingDaysSince(request.introduction_logged_at, asOf)] : []).filter((n) => n >= 0).sort((a, b) => a - b);
-  const medianDays = stageDurations.length ? stageDurations[Math.floor(stageDurations.length / 2)] : 0;
+  const medianDays = stageDurations.length ? stageDurations[Math.floor(stageDurations.length / 2)] : null;
 
   const mandateDeployed = interests.filter((interest) => normaliseStage(interest.stage) === "closed").reduce((sum, interest) => sum + Number(interest.indicated_commitment || 0), 0);
 
@@ -278,7 +278,7 @@ const InvestorDashboard = () => {
           <div className="space-y-2.5">{funnel.map((item) => <div key={item.stage} className="flex items-center gap-3"><span className="w-28 shrink-0 text-xs text-muted-foreground">{item.label}</span><div className={cn("h-7 rounded-md py-1 text-xs font-semibold", item.value ? "bg-accent px-2.5 text-accent-foreground" : "text-muted-foreground")} style={{ width: `${item.value / maxFunnel * 100}%` }}>{item.value}</div></div>)}</div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
             <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Conversion to close</p><p className="mt-1 font-display text-lg font-semibold">{overallConversion.toFixed(0)}%</p></div>
-            <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Median working days since introduction</p><p className="mt-1 font-display text-lg font-semibold">{medianDays} working days</p></div>
+            {medianDays != null && <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Median working days since introduction</p><p className="mt-1 font-display text-lg font-semibold">{medianDays} working days</p></div>}
           </div>
         </section>
       </div>

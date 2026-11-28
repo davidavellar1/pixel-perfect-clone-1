@@ -1,0 +1,2 @@
+SELECT cron.schedule('dhc-news-fetch-' || s.slug, (1 + (s.rn / 6) * 5)::text || ' ' || (s.rn % 6)::text || '-23/6 * * *', format('select private.queue_news_fetch(%L);', s.slug))
+FROM (SELECT slug, (row_number() OVER (ORDER BY slug) - 1)::int rn FROM public.news_source WHERE kind = 'gdelt') s;

@@ -29,7 +29,9 @@
 - Button exposes its resolved variant as data-variant so public-only stylesheet rules can preserve variant colors and standardize secondary controls without changing workspace buttons.
 
 - Account forms use a shared error classifier and inline alerts with an auth-specific contrast token so failed requests stay visible without changing global destructive styling.
-- Resolve missing project values centrally using recorded question evidence; legacy records without evidence resolve safely without attributing nonresponse.
+- Resolve missing project values centrally using recorded question evidence; listings without a recorded set fall back to the stage checklist (fieldsForDocument), the user-approved proxy for what was asked.
+- Risk severity is retired: no risk scoring is collected, stored or shown.
+- GDELT fetches run from database cron staggered across hours, every 6 hours per source, with doubled backoff after HTTP 429, because GDELT rate-limits shared IPs.
 - Pure named financial computes return their numeric inputs with the result so readers can inspect arithmetic without platform modelling.
 - Submission evidence is recorded by mounted controls with lifecycle-specific histories and explicit conditional keys, so hidden questions cannot be labelled unanswered.
 - The stage wizard shares one declarative field contract across creation, editing and promotion; its transactional owner-only save retains project identity, revisions and stage events.

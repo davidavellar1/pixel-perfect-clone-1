@@ -34,8 +34,8 @@ const supportCards = [
     ],
   },
   {
-    title: "An ecosystem of advisors",
-    description: "Both sides can reach vetted partners for the work a DHC transaction actually requires, without leaving the platform.",
+    title: "Advisors, once firms consent",
+    description: "Advisory firms appear only after they consent to be listed. No firm is listed yet.",
     icon: UserRoundPlus,
     points: [
       "Financial, legal, and technical advisers experienced in district energy",
@@ -78,7 +78,7 @@ const HowItWorks = () => (
           One neutral platform where two sides meet.
         </h1>
         <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-inverse-subtle">
-          DHC Market connects district heating and cooling developers with private investors, public co-financing, and advisory partners. It facilitates the introduction. It does not invest, advise, or hold any money. Here is how it works for both sides.
+          DHC Market connects district heating and cooling developers with private investors and public co-financing. It facilitates the introduction. It does not invest, advise, or hold any money. Here is how it works for both sides.
         </p>
       </div>
     </section>

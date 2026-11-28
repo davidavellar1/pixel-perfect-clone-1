@@ -2699,7 +2699,7 @@ export type Database = {
           id: string
           mitigation: string | null
           project_id: string
-          severity: Database["public"]["Enums"]["risk_severity"]
+          severity: Database["public"]["Enums"]["risk_severity"] | null
         }
         Insert: {
           category: string
@@ -2708,7 +2708,7 @@ export type Database = {
           id?: string
           mitigation?: string | null
           project_id: string
-          severity?: Database["public"]["Enums"]["risk_severity"]
+          severity?: Database["public"]["Enums"]["risk_severity"] | null
         }
         Update: {
           category?: string
@@ -2717,7 +2717,7 @@ export type Database = {
           id?: string
           mitigation?: string | null
           project_id?: string
-          severity?: Database["public"]["Enums"]["risk_severity"]
+          severity?: Database["public"]["Enums"]["risk_severity"] | null
         }
         Relationships: [
           {

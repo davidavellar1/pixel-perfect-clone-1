@@ -1,3 +1,4 @@
+import { fieldsForDocument, STAGES, type Stage } from "./submission/stageSchema";
 export type AbsenceReason = "not_asked" | "does_not_exist_yet" | "not_applicable" | "not_provided";
 export type FieldResolution<T> = { kind: "value"; value: T } | { kind: "absence"; reason: AbsenceReason; expectedDate?: string };
 export const BASIS_FLAGS = ["measured", "modelled", "estimated"] as const;
@@ -10,7 +11,8 @@ export function stageName(stage: string) {
 }
 export function resolveProjectField<T>(key: string, stage: string, value: T | null | undefined, askedFields?: readonly string[] | null, reason?: AbsenceReason, expectedDate?: string): FieldResolution<T> {
   if (value != null && value !== "" && !(Array.isArray(value) && value.length === 0)) return { kind: "value", value };
-  if (!askedFields?.includes(key)) return { kind: "absence", reason: "not_asked" };
+  const asked = askedFields && askedFields.length ? askedFields : stageChecklist(stage);
+  if (!asked.includes(key)) return { kind: "absence", reason: "not_asked" };
   return { kind: "absence", reason: reason ?? "not_provided", expectedDate };
 }
 export function absenceCopy(result: Extract<FieldResolution<unknown>, { kind: "absence" }>, stage: string) {
@@ -20,4 +22,10 @@ export function absenceCopy(result: Extract<FieldResolution<unknown>, { kind: "a
   if (!result.expectedDate) return "Does not exist yet";
   const date = new Date(result.expectedDate);
   return Number.isNaN(date.valueOf()) ? "Does not exist yet" : `Does not exist yet. Expected Q${Math.floor(date.getUTCMonth() / 3) + 1} ${date.getUTCFullYear()}`;
+}
+/** Fallback when no question set was recorded: the stage checklist the wizard asks at this stage. */
+export function stageChecklist(stage: string): string[] {
+  const s = stageName(stage);
+  if (!(STAGES as readonly string[]).includes(s)) return [];
+  return fieldsForDocument({ version: "", stage: s as Stage, answers: {}, rows: {}, askedFields: [], step: "" }).map(f => `stage.${f.key}`);
 }

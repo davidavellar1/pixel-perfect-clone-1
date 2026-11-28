@@ -24,7 +24,7 @@ export const SUBMISSION_FIELDS: Record<string, FieldSpec> = {
   "Total project financing": { keys: ["financial_summary.capex"], stages: late, required: true },
   "Capital stack": { keys: ["capital_stack_item.label", "capital_stack_item.amount", "capital_stack_item.provider"], stages: late },
   "Purchase floor / cap": { keys: ["margin_profile.purchase_floor_cap"], stages: late },
-  "Three named risks": { keys: ["risk.category", "risk.severity", "risk.description", "risk.mitigation"], stages: late },
+  "Three named risks": { keys: ["risk.category", "risk.description", "risk.mitigation"], stages: late },
   "Public funding": { keys: ["public_funding.programme"], stages: late },
   "DSCR 1x connections (base case)": { keys: ["financial_summary.dscr_1x_connections"], stages: late },
   "Zero IRR connections (base case)": { keys: ["financial_summary.irr_zero_connections"], stages: late },

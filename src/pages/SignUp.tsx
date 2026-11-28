@@ -28,7 +28,7 @@ const brandPoints = [
   },
   {
     icon: Users,
-    text: "Reach a vetted network of developers, investors, and advisors.",
+    text: "Connect with district heating developers and investors across Europe.",
   },
 ];
 

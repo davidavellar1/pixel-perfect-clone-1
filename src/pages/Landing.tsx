@@ -302,8 +302,8 @@ const Landing = () => {
                 </div>
                 <h3>Structure with experts</h3>
                 <p>
-                  Access vetted financial, legal, and technical advisors to bring projects to
-                  bankable standard, including aggregation into investable portfolios.
+                  Advisory firms will be listed here only once they consent to be listed.
+                  Until then, structure projects with the advisors you already work with.
                 </p>
                 <span className="tag">Ecosystem</span>
               </div>

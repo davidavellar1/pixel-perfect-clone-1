@@ -14,7 +14,7 @@ const copy = {
     primary: "Start a listing",
     note: FEE_SENTENCE,
     coreTitle: "Direct access to investors, without the cold outreach",
-    coreText: "Raising for a DHC project usually means chasing introductions one fund at a time. Here, your standardized profile reaches a vetted pool of private investors whose mandate fits your technology, geography, and size, and you stay anonymous until you decide to engage.",
+    coreText: "Raising for a DHC project usually means chasing introductions one fund at a time. Here, your standardized profile reaches private investors whose mandate fits your technology, geography, and size, and you stay anonymous until you decide to engage.",
     bullets: ["Reach pension funds, infrastructure funds, and co-investors in one place", "A guided submission turns your project into a profile investors can compare", "Anonymous until an investor executes the confidentiality agreement; you approve data room access only"],
     valueLabel: "Why developers list here",
     valueTitle: "One standardized listing, the right audience",
@@ -22,7 +22,7 @@ const copy = {
     values: [
       ["A bankable profile", "A guided, stage-aware submission turns your project into a standardized profile investors can compare, with capital stack, regime, offtake, and emissions laid out clearly."],
       ["Anonymous until you choose", "Your project appears anonymized. Identity, location, and counterparties reveal only when an investor expresses genuine interest."],
-      ["Ecosystem and public funding", "Tap advisory partners and check eligibility for public co-financing that can de-risk your raise. Supporting tools, not the price of entry."],
+      ["Public funding", "Check eligibility for public co-financing alongside your raise."],
     ],
     steps: [["Submit", "The stage-first wizard asks only for what your project's stage supports."], ["Get matched", "Reach investors whose mandate fits your technology, geography, and size."], ["Manage interest", "Track interest, answer questions, and grant data-room access on your terms."], ["Close", FEE_SENTENCE]],
     controlTitle: "Your project, your terms",

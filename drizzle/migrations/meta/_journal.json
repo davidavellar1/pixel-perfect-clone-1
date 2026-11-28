@@ -372,6 +372,20 @@
       "when": 1795874403328,
       "tag": "0052_server_stamp_mandate_review",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795876690091,
+      "tag": "0053_fix_stage_follow_link_risk_severity_news_backoff",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795876712288,
+      "tag": "0054_stagger_gdelt_fetch_schedule",
+      "breakpoints": true
     }
   ]
 }
