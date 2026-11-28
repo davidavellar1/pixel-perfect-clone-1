@@ -93,7 +93,7 @@ const ProjectDocuments = ({
       setBusyId(doc.id);
       const { data, error } = await supabase.storage
         .from("project-documents")
-        .createSignedUrl(doc.storage_path, 120, { download: doc.name });
+        .createSignedUrl(doc.storage_path, 10, { download: doc.name });
       setBusyId(null);
       if (error || !data?.signedUrl) {
         toast.error("Download unavailable", { description: error?.message || "The developer has not released this file to you yet." });
