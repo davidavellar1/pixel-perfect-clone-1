@@ -4,7 +4,7 @@ import { disclosedProject, resolveCaller, teasersById } from "../disclosure";
 export default defineTool({
   name: "list_watchlist",
   title: "List my watchlist",
-  description: "List the resolved user's saved projects with qualification and acceptance disclosure gates.",
+  description: "List the resolved user's saved projects with the acceptance disclosure gate.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_args, ctx) => {

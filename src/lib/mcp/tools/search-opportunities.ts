@@ -1,11 +1,11 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { disclosedProject, resolveCaller } from "../disclosure";
+import { disclosedProject, resolveCaller, SIGN_IN_TEXT } from "../disclosure";
 
 export default defineTool({
   name: "search_opportunities",
   title: "Search listed opportunities",
-  description: "Search anonymized listed projects. Qualified information and accepted identity use the same gates as the interface. Figures are developer-stated and unverified.",
+  description: "Search anonymized listed projects (signed-in members only). Project information and identity open only when the developer accepts your request, as in the interface. Figures are developer-stated and unverified.",
   inputSchema: {
     query: z.string().trim().nullable().describe("Free text matched against the anonymized teaser title."),
     countryCode: z.string().trim().length(2).nullable().describe("Two-letter country code, e.g. FR."),
@@ -17,6 +17,7 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (input, ctx) => {
     const caller = await resolveCaller(ctx);
+    if (!caller.user) return { content: [{ type: "text", text: SIGN_IN_TEXT }], structuredContent: { projects: [] } };
     let query = caller.client.from("project_teaser").select("*")
       .order("created_at", { ascending: false }).limit(input.limit ?? 10);
     if (input.countryCode) query = query.eq("country_code", input.countryCode.toUpperCase());

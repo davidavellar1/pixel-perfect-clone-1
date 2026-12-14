@@ -4,7 +4,7 @@ import type { FundingRow } from "@/lib/publicFundingViews";
 
 /**
  * Public-funding rows and stated capex for the given projects. Both tables are readable only by
- * the owner or an accepted, qualified investor, so projects the viewer is not entitled to simply
+ * the owner or an accepted investor, so projects the viewer is not entitled to simply
  * return no rows. `visibleProjects` says how many of the requested projects had records.
  */
 export function usePublicFundingRows(projectIds: string[], labels: Map<string, string>) {

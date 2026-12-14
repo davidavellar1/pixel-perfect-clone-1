@@ -16,8 +16,11 @@ const ProjectNewsCard = ({ projectId, countryCode }: { projectId: string; countr
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data: related } = await supabase.from("news_item").select(NEWS_ITEM_COLUMNS)
-        .eq("hidden", false).gte("relevance", MIN_NEWS_RELEVANCE).contains("related_project_ids", [projectId]).order("published_at", { ascending: false }).limit(3);
+      // Links between news and this project are returned only to its owner or an accepted investor.
+      const { data: links } = await supabase.rpc("news_project_links", { _project_id: projectId });
+      const ids = [...new Set((links ?? []).map((link) => link.news_item_id))];
+      const { data: related } = ids.length ? await supabase.from("news_item").select(NEWS_ITEM_COLUMNS)
+        .in("id", ids).eq("hidden", false).gte("relevance", MIN_NEWS_RELEVANCE).order("published_at", { ascending: false }).limit(3) : { data: [] };
       const list: Row[] = (related ?? []) as Row[];
       if (active) setItems(list);
     })();

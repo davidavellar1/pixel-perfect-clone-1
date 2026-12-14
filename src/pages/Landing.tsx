@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FEE_SENTENCE } from "@/lib/fee";
 import { useProjectListings } from "@/hooks/useProjectListings";
+import { useAuth } from "@/contexts/AuthContext";
 
 const css = `
   .lp{font-family:'Inter',sans-serif;color:#0f1b2d;background:#f4f6f9;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -169,6 +170,7 @@ const Check = () => (
 );
 
 const Landing = () => {
+  const { user } = useAuth();
   const { projects, loading, error } = useProjectListings();
   return (
     <PublicShell>
@@ -351,14 +353,16 @@ const Landing = () => {
             <div className="tz-head">
               <h2>A glimpse of the marketplace</h2>
               <p>
-                A sample of live opportunities, shown anonymized. Create a free account to explore
-                the full marketplace and see standardized project detail.
+                Listings are open to signed-in members only. Members see an anonymized teaser; project
+                detail opens only when the developer accepts your request.
               </p>
             </div>
             {loading ? (
               <div className="tz-grid" role="status" aria-label="Loading listings">
                 {Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-80 w-full rounded-lg" />)}
               </div>
+            ) : !user ? (
+              <p className="text-center text-muted-foreground">Sign in or create a free account to browse live opportunities.</p>
             ) : error || !projects.length ? (
               <p role="status" className="text-center text-muted-foreground">Listings are loading slowly. Browse the marketplace instead.</p>
             ) : (
@@ -371,8 +375,8 @@ const Landing = () => {
                 Start Exploring →
               </Link></Button>
               <div className="tz-note">
-                Free to join. Browsing is anonymized; identities reveal only when you choose to
-                connect.
+                Free to join. Browsing is anonymized; identities reveal only after the developer
+                accepts your request.
               </div>
             </div>
           </div>

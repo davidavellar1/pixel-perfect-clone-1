@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { useProjectListings } from "@/hooks/useProjectListings";
-import { useInvestorQualification } from "@/hooks/useInvestorQualification";
 import { canReadAcceptedFigures } from "@/lib/projectDisclosure";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -57,11 +56,10 @@ const InvestorDashboard = () => {
   const [tab, setTab] = useState<"pipeline" | "realised" | "watch">("pipeline");
   const [interests, setInterests] = useState<Interest[]>([]);
   const { projects: listings } = useProjectListings();
-  const { qualified } = useInvestorQualification();
   const projects: Project[] = listings.map(row => ({ id: row.id, public_ref: row.publicRef, title: row.title,
     city: row.city, country_code: row.country, technology: row.technology,
-    capacity_mw: qualified && row.exactFiguresAvailable ? row.capacityMw : null,
-    headline_investment: qualified && row.exactFiguresAvailable ? row.capex : null, capacityBand: row.capacityBand ?? null }));
+    capacity_mw: row.exactFiguresAvailable ? row.capacityMw : null,
+    headline_investment: row.exactFiguresAvailable ? row.capex : null, capacityBand: row.capacityBand ?? null }));
   const [requests, setRequests] = useState<Request[]>([]);
   // Shared with the cards, project page and sidebar so the tab updates without a reload.
   const { items: watchlist } = useWatchlist();
@@ -86,7 +84,7 @@ const InvestorDashboard = () => {
       supabase.from("investor_profiles").select("*").eq("user_id", user.id).maybeSingle(),
     ]);
     const allIds = Array.from(new Set([...(interestRows || []).map((row) => row.project_id), ...(watchRows || []).map((row) => row.project_id)]));
-    const entitledIds = allIds.filter(id => (requestRows ?? []).some(row => row.project_id === id && canReadAcceptedFigures(effectiveState(row), qualified)));
+    const entitledIds = allIds.filter(id => (requestRows ?? []).some(row => row.project_id === id && canReadAcceptedFigures(effectiveState(row))));
     if (entitledIds.length) {
       const [{ data: financeRows }, { data: processRows }, { data: caseRows }] = await Promise.all([
         supabase.from("financial_summary").select("*").in("project_id", entitledIds),
@@ -109,7 +107,7 @@ const InvestorDashboard = () => {
     setInterests(interestRows || []); setRequests(requestRows || []);
     setInvestorProfile(investorProfileRow || null);
     setLoading(false);
-  }, [user, qualified]);
+  }, [user]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -120,7 +118,7 @@ const InvestorDashboard = () => {
   }, [user]);
 
   const projectById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
-  // Public-funding views read only records RLS opens to this investor (accepted and qualified).
+  // Public-funding views read only records RLS opens to this investor (owner or accepted).
   const fundingLabels = useMemo(() => new Map(projects.map((project) => [project.id, project.title])), [projects]);
   const funding = usePublicFundingRows(interests.map((interest) => interest.project_id), fundingLabels);
   const realisedIds = new Set(interests.filter((interest) => normaliseStage(interest.stage) === "closed").map((interest) => interest.project_id));
@@ -134,13 +132,13 @@ const InvestorDashboard = () => {
     missing.forEach((w) => fetchedFor.current.add(w.project_id));
     void load();
   }, [watchlist, projectById, loading, load]);
-  const financeByProject = useMemo(() => new Map((qualified ? finance : []).map((row) => [row.project_id, row])), [finance, qualified]);
-  const processByProject = useMemo(() => new Map((qualified ? processes : []).map((row) => [row.project_id, row])), [processes, qualified]);
+  const financeByProject = useMemo(() => new Map(finance.map((row) => [row.project_id, row])), [finance]);
+  const processByProject = useMemo(() => new Map(processes.map((row) => [row.project_id, row])), [processes]);
   const casesByProject = useMemo(() => {
     const map = new Map<string, CaseRow[]>();
-    (qualified ? cases : []).forEach((row) => { const list = map.get(row.project_id) || []; list.push(row); map.set(row.project_id, list); });
+    cases.forEach((row) => { const list = map.get(row.project_id) || []; list.push(row); map.set(row.project_id, list); });
     return map;
-  }, [cases, qualified]);
+  }, [cases]);
 
   const isCommitted = useCallback((interest: Interest) => COMMITTED_STAGES.includes(normaliseStage(interest.stage)), []);
   const committedInterests = useMemo(() => interests.filter(isCommitted), [interests, isCommitted]);

@@ -8,9 +8,6 @@ import ProjectSidebar from "@/components/project/ProjectSidebar";
 import ProjectNewsCard from "@/components/news/ProjectNewsCard";
 import ProjectTabContent from "@/components/project/ProjectTabContent";
 import { useInvestorQualification } from "@/hooks/useInvestorQualification";
-import { InvestorInformation } from "@/components/project/InvestorInformation";
-import { parseDocument } from "@/lib/submission/serializer";
-import type { SubmissionDocument } from "@/lib/submission/stageSchema";
 import { StageEvidenceSection } from "@/components/project/StageEvidenceSection";
 import LockedTabOverlay from "@/components/project/LockedTabOverlay";
 import type { DataRoomStatus } from "@/components/project/ProjectTabContent";
@@ -60,17 +57,17 @@ const GATED_TABS: string[] = [
 ];
 
 /**
- * Gates (R4): the six information tabs open on qualification (a completed investment mandate)
- * and show de-identified information; identity, named counterparties and the data room open
- * only when the developer accepts. Q&A opens on acceptance.
+ * Gates: every tab except Summary opens only when the developer accepts the investor's request
+ * (or for the listing owner). A completed investment mandate is needed to send a request, but it
+ * opens nothing by itself. The data room needs a separate approval after acceptance.
  */
 const LOCK_COPY: Record<string, string> = {
-  Transaction: "The offer, capitalisation, governance terms and the process timetable open, de-identified, when your investment mandate is complete. Identity and named counterparties open when the developer accepts your request.",
-  Technical: "Technical detail, including the construction package, opens, de-identified, when your investment mandate is complete. The named heat-source host opens when the developer accepts your request.",
-  Financial: "Margin, the capital stack, debt terms and the case set open, de-identified, when your investment mandate is complete. Named counterparties open when the developer accepts your request.",
-  Sustainability: "Emissions, the counterfactual and EU framework status open, de-identified, when your investment mandate is complete. Identity opens when the developer accepts your request.",
-  "Structure": "Ownership, the regulatory regime and local-authority backing open, de-identified, when your investment mandate is complete. Named parties open when the developer accepts your request.",
-  Documents: "The document index opens, de-identified, when your investment mandate is complete. The data room opens only when the developer approves it separately, after accepting your request.",
+  Transaction: "The offer, capitalisation, governance terms and the process timetable open when the developer accepts your request.",
+  Technical: "Technical detail, including the construction package and the named heat-source host, opens when the developer accepts your request.",
+  Financial: "Margin, the capital stack, debt terms, named counterparties and the case set open when the developer accepts your request.",
+  Sustainability: "Emissions, the counterfactual and EU framework status open when the developer accepts your request.",
+  "Structure": "Ownership, the regulatory regime and local-authority backing open when the developer accepts your request.",
+  Documents: "The document index opens when the developer accepts your request. The data room opens only when the developer approves it separately, after accepting your request.",
   "Q&A": "Questions and the developer's answers open once the developer accepts your request. You can then ask your own.",
 };
 
@@ -78,11 +75,8 @@ const LOCK_COPY: Record<string, string> = {
 const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) => {
   const { ref } = useParams<{ ref: string }>();
   const navigate = useNavigate();
-  const {qualified}=useInvestorQualification();
+  const {qualified,loading:qualificationLoading}=useInvestorQualification();
   const [identity,setIdentity]=useState<ProjectIdentity|null>(null);
-  const [investorDocument,setInvestorDocument]=useState<SubmissionDocument|null>(null);
-  const [investorExact,setInvestorExact]=useState(false);
-  const [investorError,setInvestorError]=useState(false);
   const [teaser, setTeaser] = useState<ProjectTeaser | null>(null);
   const [loadingProject, setLoadingProject] = useState(true);
   const [projectError, setProjectError] = useState<string | null>(null);
@@ -134,17 +128,14 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
     : "none";
 
   const projectId = databaseProject?.id ?? teaser?.id ?? undefined;
-  useEffect(()=>{setInvestorDocument(null);setInvestorExact(false);setInvestorError(false);if(!qualified||!projectId||granted)return;let active=true;void supabase.rpc("investor_project",{_project_id:projectId}).then(({data,error})=>{if(!active)return;setInvestorError(Boolean(error));if(data&&typeof data==='object'&&!Array.isArray(data)){setInvestorDocument(parseDocument(data['document']??null));setInvestorExact(data['exact']===true);}});return()=>{active=false;};},[qualified,projectId,granted]);
-  const { grade } = useInvestorGrade(granted && (qualified || isOwner) ? databaseProject?.id : null, accessState, isOwner);
-  const { overrides, numericCapex, breakeven } = useProjectRecord(granted && (qualified || isOwner) ? databaseProject?.id : undefined);
+  const { grade } = useInvestorGrade(granted ? databaseProject?.id : null, accessState, isOwner);
+  const { overrides, numericCapex, breakeven } = useProjectRecord(granted ? databaseProject?.id : undefined);
   useEffect(()=>{setIdentity(null);if(!granted||!projectId)return;let active=true;void supabase.rpc("project_identity",{_project_id:projectId}).then(({data})=>{if(active)setIdentity(parseProjectIdentity(data));});return()=>{active=false;};},[granted,projectId]);
-  const baseProject = granted && (qualified || isOwner) && databaseProject ? blankProjectDetail(databaseProject) : undefined;
+  const baseProject = granted && databaseProject ? blankProjectDetail(databaseProject) : undefined;
   const currentProject: ProjectDetailData | undefined = baseProject ? { ...baseProject, ...overrides } : teaser ? teaserProjectDetail(teaser) : undefined;
-  const number=(key:string)=>investorExact&&investorDocument?.answers[key]?Number(investorDocument.answers[key]):null;
-  const capacity=number("capacity"),capex=number("capex"),equity=number("equitySought"),ticket=number("minTicket");
   const project: ProjectDetailData | undefined=currentProject?{...currentProject,
     ...(identity?{title:identity.title,location:[identity.city,identity.country].filter(Boolean).join(", "),developer:{...currentProject.developer,name:identity.developer.name??identity.developer.contactName??currentProject.developer.name}}:{}),
-    ...(!granted&&investorDocument?{capacity:capacity===null?currentProject.capacity:`${capacity} MW`,capex:capex===null?currentProject.capex:`EUR ${capex.toLocaleString("en-GB")}`,equityRequired:equity===null?null:`EUR ${equity.toLocaleString("en-GB")}`,minTicket:ticket===null?currentProject.minTicket:`EUR ${ticket.toLocaleString("en-GB")}`}:{})}:undefined;
+  }:undefined;
 
 
   useEffect(() => {
@@ -185,7 +176,7 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
       setLoadingProject(false);
     });
     return () => { cancelled = true; };
-  }, [ref, user?.id, loadingAuth, qualified]);
+  }, [ref, user?.id, loadingAuth]);
 
   /** Notification links open a tab directly, e.g. ?tab=qa. */
   useEffect(() => {
@@ -202,10 +193,10 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
     let cancelled = false;
     if (user) supabase.from("investor_profiles").select("*").eq("user_id", user.id).maybeSingle()
       .then(({ data }) => { if (!cancelled) setInvestorProfile(data); });
-    if (qualified || isOwner) supabase.from("listing_access_criteria").select("id,project_id,min_ticket,instruments_accepted,require_construction_risk_appetite,notify_users,created_at,updated_at,electronic_execution_consent,electronic_execution_consent_at").eq("project_id", projectId).maybeSingle()
+    if (granted) supabase.from("listing_access_criteria").select("id,project_id,min_ticket,instruments_accepted,require_construction_risk_appetite,notify_users,created_at,updated_at,electronic_execution_consent,electronic_execution_consent_at").eq("project_id", projectId).maybeSingle()
       .then(({ data }) => { if (!cancelled) setCriteria(data as AccessCriteriaRow | null); });
     return () => { cancelled = true; };
-  }, [projectId, user?.id, qualified, isOwner]);
+  }, [projectId, user?.id, granted]);
 
   const toggleWatchlist = async () => {
     if (!projectId) return;
@@ -223,20 +214,26 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
   };
 
   const openInterest = () => {
-    if(user && !qualified){navigate("/app/settings#investor");return;}
     if (!user) {
       toast.error("Sign in required", { description: "Please sign in to send an expression of interest." });
       navigate(`/sign-in?redirect=${encodeURIComponent(context === "app" ? `/app/projects/${ref}` : `/projects/${ref}`)}`);
       return;
     }
+    // Owners never request their own listing; accepted investors already have access.
+    // Both checks come before the mandate check so they are never sent to settings.
+    if (isOwner) return;
     if (granted) {
       toast.success("Access already granted", { description: "The project detail is unlocked for you." });
+      setActiveTab("Transaction");
       return;
     }
     if (accessState === "pending") {
       toast.success("Request pending", { description: "The developer has your request and the signed agreement." });
       return;
     }
+    // The mandate is needed to send a request, not to view an accepted project.
+    if (qualificationLoading) return;
+    if (!qualified) { navigate("/app/settings#investor"); return; }
     if (accessState === "declined") {
       const reopen = request?.reopen_allowed_at;
       if (!reopen || new Date(reopen) > new Date()) {
@@ -361,7 +358,7 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
     return context === "public" ? <PublicShell>{notFound}</PublicShell> : notFound;
   }
 
-  const isLocked = (tab: string) => tab === "Q&A" ? !granted : tab !== "Summary" && !isOwner && !qualified;
+  const isLocked = (tab: string) => tab !== "Summary" && !granted;
   const sla = request ? slaStatus(request) : null;
 
   const asOf = {
@@ -405,8 +402,10 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
         loadingAuth={loadingAuth}
         grade={grade}
         granted={granted}
-        asOf={{...asOf,financial:asOf.financial??investorDocument?.answers["asOf"]??null}}
+        asOf={asOf}
         ctaLabel={granted ? "Access granted" : accessState === "pending" ? "Request pending" : undefined}
+        isOwner={isOwner}
+        ctaDisabled={granted || (!!user && qualificationLoading)}
         projectId={projectId}
         watchlisted={projectId ? watchlist.has(projectId) : false}
         watchlistBusy={watchlistBusy || loadingAuth}
@@ -415,7 +414,7 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
 
       <div className="mx-auto mt-6 max-w-workspace px-5">
         {!granted && <MandateFit draft={mandatePrefill(investorProfile)} criteria={criteria} />}
-        {user && !isOwner && <p className="mb-4 text-sm text-muted-foreground">Completing your investment mandate opens the figures and the comparisons. Identity, exact region and direct contact open only when the developer accepts an expression of interest. There is no charge for access at any stage. Data room access requires a separate developer approval.</p>}
+        {user && !isOwner && !granted && <p className="mb-4 text-sm text-muted-foreground">Details open only when the developer accepts your request. You need a completed investment mandate to send a request. There is no charge for access. Data room access requires a separate developer approval.</p>}
         {granted && !isOwner && (
           <div className="flex items-start gap-2.5 rounded-xl border border-success-border bg-success-soft px-5 py-4 text-sm text-success">
             <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-success" />
@@ -519,16 +518,17 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
             <LockedTabOverlay
               locked={isLocked(activeTab)}
               tabName={activeTab}
-              mode={user ? activeTab === "Q&A" ? "interest" : "qualification" : "signin"}
+              mode={user ? "interest" : "signin"}
               pending={accessState === "pending"}
               description={LOCK_COPY[activeTab]}
               onExpressInterest={openInterest}
             >
-              {granted && (qualified || isOwner) || activeTab === "Q&A" ? <><ProjectTabContent
-                project={project} numericCapex={numericCapex} granted={granted} projectId={granted ? projectId : undefined}
+              {granted ? <><ProjectTabContent
+                project={project} numericCapex={numericCapex} granted={granted} projectId={projectId}
                 activeTab={activeTab} dataRoomStatus={dataRoomStatus} isOwner={isOwner} userId={user?.id ?? null}
                 grade={grade} asOf={asOf} breakeven={breakeven}
-              />{granted && <StageEvidenceSection document={project.submission ?? null} tab={activeTab} />}</> : qualified && investorDocument ? <InvestorInformation document={investorDocument} tab={activeTab} projectId={projectId} banded={!investorExact} /> : qualified ? <><p className="text-sm text-muted-foreground">{investorError ? "Investor information could not be loaded. Please refresh." : "This developer has not consented to pre-acceptance disclosure. Figures remain banded until acceptance."}</p>{activeTab==="Documents"&&projectId&&<GeneratedProjectDocuments projectId={projectId}/>}</> : <ProjectTabContent project={project} granted={false} activeTab="Summary" />}
+              /><StageEvidenceSection document={project.submission ?? null} tab={activeTab} /></> : <ProjectTabContent project={project} granted={false} activeTab="Summary" />}
+              {activeTab === "Summary" && user && projectId && <GeneratedProjectDocuments projectId={projectId} entitled={granted} />}
             </LockedTabOverlay>
           </div>
           <aside className={sidebarCollapsed ? "w-16" : "lg:col-span-1"} aria-label="Project summary">

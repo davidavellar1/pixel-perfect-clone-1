@@ -9,13 +9,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import NewsCategoryBadge from "@/components/news/NewsCategoryBadge";
 import { NEWS_ITEM_COLUMNS, relativeDate, type NewsCategory } from "@/lib/news/format";
 import { MIN_NEWS_RELEVANCE } from "@/lib/news/policy";
-import { effectiveState, isGranted } from "@/lib/access";
 
 const PAGE = 20;
 interface NewsRow {
   id: string; url: string; title: string; title_en: string | null; summary: string | null; why_it_matters: string | null;
-  language: string | null; publisher: string | null; published_at: string; category: NewsCategory; related_project_ids: string[];
+  language: string | null; publisher: string | null; published_at: string; category: NewsCategory;
 }
+type NewsWithLinks = NewsRow & { related_project_ids: string[] };
 
 /**
  * News for one country. Related-project tags appear only for projects the viewer owns or has
@@ -25,7 +25,7 @@ export default function CountryNews({ code }: { code: string }) {
   const { user, roles } = useAuth();
   const isAdmin = roles.includes("admin");
   const cc = code.trim().toUpperCase();
-  const [items, setItems] = useState<NewsRow[]>([]);
+  const [items, setItems] = useState<NewsWithLinks[]>([]);
   const [related, setRelated] = useState<Map<string, { ref: string; title: string }>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +36,13 @@ export default function CountryNews({ code }: { code: string }) {
     const { data, error: failed } = await supabase.from("news_item").select(NEWS_ITEM_COLUMNS).eq("hidden", false)
       .gte("relevance", MIN_NEWS_RELEVANCE).overlaps("country_codes", [cc]).order("published_at", { ascending: false }).range(offset, offset + PAGE - 1);
     if (failed) { setError(failed.message); setLoading(false); return; }
-    const [requests, developer] = user ? await Promise.all([
-      supabase.from("access_request").select("*").eq("investor_user_id", user.id),
-      supabase.from("developer_profiles").select("id").eq("user_id", user.id).maybeSingle(),
-    ]) : [{ data: [] }, { data: null }];
-    const owned = developer.data ? await supabase.from("project").select("id").eq("developer_id", developer.data.id) : { data: [] };
-    const disclosed = new Set([...(requests.data ?? []).filter((row) => isGranted(effectiveState(row))).map((row) => row.project_id), ...(owned.data ?? []).map((row) => row.id)]);
-    const rows = ((data ?? []) as NewsRow[]).map((row) => ({ ...row, related_project_ids: row.related_project_ids.filter((id) => disclosed.has(id)) }));
+    // Project links come only from news_project_links, which returns links to projects the
+    // reader owns or has been accepted on. Signed-out readers and other members get none.
+    const base = (data ?? []) as NewsRow[];
+    const linkResult = user && base.length ? await supabase.rpc("news_project_links", { _news_ids: base.map((row) => row.id) }) : { data: [] };
+    const links = new Map<string, string[]>();
+    (linkResult.data ?? []).forEach((link) => links.set(link.news_item_id, [...(links.get(link.news_item_id) ?? []), link.project_id]));
+    const rows: NewsWithLinks[] = base.map((row) => ({ ...row, related_project_ids: links.get(row.id) ?? [] }));
     setItems((previous) => offset === 0 ? rows : [...previous, ...rows]);
     setHasMore(rows.length === PAGE);
     const ids = [...new Set(rows.flatMap((row) => row.related_project_ids))];

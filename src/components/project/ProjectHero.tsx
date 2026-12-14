@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Link } from "@/lib/router-compat";
 import { ProjectDetail } from "@/lib/blankProject";
 import { MapPin, Heart, Share2, FileText, CheckSquare } from "lucide-react";
 import { asOfLine, committedBuildingPct, committedLoadPct, eur, type InvestorGradeBundle } from "@/data/investorGrade";
@@ -13,6 +14,10 @@ interface ProjectHeroProps {
   granted?: boolean;
   asOf?: { financial?: string | null; technical?: string | null; regulatory?: string | null };
   ctaLabel?: string;
+  /** The signed-in developer owns this listing: show Manage listing instead of an access button. */
+  isOwner?: boolean;
+  /** Access is already granted or the mandate check is still loading. */
+  ctaDisabled?: boolean;
   /** Database id of the project; the watchlist button is shown only when it is known. */
   projectId?: string;
   watchlisted?: boolean;
@@ -20,7 +25,7 @@ interface ProjectHeroProps {
   onToggleWatchlist?: () => void;
 }
 
-const ProjectHero = ({ project, onRequestAccess, loadingAuth, grade, granted = false, asOf, ctaLabel, projectId, watchlisted = false, watchlistBusy = false, onToggleWatchlist }: ProjectHeroProps) => {
+const ProjectHero = ({ project, onRequestAccess, loadingAuth, grade, granted = false, asOf, ctaLabel, isOwner = false, ctaDisabled = false, projectId, watchlisted = false, watchlistBusy = false, onToggleWatchlist }: ProjectHeroProps) => {
   const ladder = granted ? grade?.ladder ?? null : null;
   const loadPct = committedLoadPct(ladder);
   const buildingPct = committedBuildingPct(ladder);
@@ -91,13 +96,19 @@ const ProjectHero = ({ project, onRequestAccess, loadingAuth, grade, granted = f
 
         {/* Action buttons */}
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            onClick={onRequestAccess}
-            disabled={loadingAuth}
-            className="rounded-md bg-accent px-6 font-semibold text-accent-foreground hover:bg-accent/90"
-          >
-            {ctaLabel ?? "Express interest"}
-          </Button>
+          {isOwner ? (
+            <Button asChild className="rounded-md bg-accent px-6 font-semibold text-accent-foreground hover:bg-accent/90">
+              <Link to="/app/listing">Manage listing</Link>
+            </Button>
+          ) : (
+            <Button
+              onClick={onRequestAccess}
+              disabled={loadingAuth || ctaDisabled}
+              className="rounded-md bg-accent px-6 font-semibold text-accent-foreground hover:bg-accent/90"
+            >
+              {ctaLabel ?? "Express interest"}
+            </Button>
+          )}
           {projectId && onToggleWatchlist && (
             <Button variant="hero-outline" onClick={onToggleWatchlist} disabled={watchlistBusy} aria-pressed={watchlisted}>
               <Heart className={cn("w-4 h-4 mr-2", watchlisted && "fill-current")} />

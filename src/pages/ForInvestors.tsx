@@ -130,7 +130,7 @@ const ForInvestors = () => (
               See a set of listings together in the portfolio view
             </h2>
             <p className="mt-4 leading-7 text-inverse-subtle">
-              Select multiple projects and see their combined capacity and capital from developer-stated inputs you are entitled to. Listings keep their published bands until your investment mandate is complete.
+              Select multiple projects and see their combined capacity and capital from developer-stated inputs you are entitled to. Exact figures appear only for projects whose developer has accepted your request; all other listings keep their published bands.
             </p>
             <ul className="mt-5 space-y-3 text-sm text-primary-foreground/80">
               {[

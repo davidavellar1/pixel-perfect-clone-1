@@ -25,7 +25,7 @@ export default function BundleBuilder(){
  const [filters,setFilters]=useState({country:'all',stage:'all',technology:'all',instrument:'all'});const [selected,setSelected]=useState<string[]>([]);const [editing,setEditing]=useState<string|null>(null);const [saveOpen,setSaveOpen]=useState(false);const [name,setName]=useState('');const [notes,setNotes]=useState('');const [busy,setBusy]=useState(false);const [action,setAction]=useState<{kind:'rename'|'delete';id:string;name:string}|null>(null);
  const list=useMemo(()=>projects.filter(p=>Object.entries(filters).every(([key,value])=>value==='all'||p[key as keyof typeof p]===value)),[projects,filters]);
  const chosen=projects.filter(p=>selected.includes(p.id));const figures=portfolioFigures(chosen);
- // Correlated risk uses only records RLS opens to this viewer (owner or accepted and qualified).
+ // Correlated risk uses only records RLS opens to this viewer (owner or accepted).
  const fundingLabels=useMemo(()=>new Map(projects.map(p=>[p.id,p.title])),[projects]);const funding=usePublicFundingRows(selected,fundingLabels);
  const equityByProject=new Map(chosen.filter(p=>bundleExactFigures(p)!==null&&funding.capexByProject.has(p.id)).map(p=>[p.id,p.equitySought]));const byCountry=portfolioGroups(chosen,'country','capex');const byTechnology=portfolioGroups(chosen,'technology','capacityMw');
  const save=async()=>{setBusy(true);try{const result=await saveBundle({...editing?{id:editing}:{},name:name.trim(),notes:notes.trim()||null,projectIds:selected});if(!result.ok)throw new Error(result.error);setEditing(result.data.id);setSaveOpen(false);toast.success('Portfolio view saved');}catch(e){toast.error(e instanceof Error?e.message:'Could not save portfolio view');}finally{setBusy(false);}};

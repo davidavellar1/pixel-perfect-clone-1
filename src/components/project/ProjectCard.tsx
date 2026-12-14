@@ -17,7 +17,7 @@ const Metric = ({ label, value, note }: { label: string; value: string; note?: s
 const ProjectCard = ({ project, context, onWatchlistChange }: ProjectCardProps) => {
   const { user } = useAuth();
   const revealed = isGranted(project.accessState);
-  const exact = context==="app" && project.qualified && project.exactFiguresAvailable;
+  const exact = context==="app" && revealed && project.exactFiguresAvailable;
   const pending = project.accessState === "pending";
   const watchlist = useWatchlist();
   const watchlisted = watchlist.has(project.id);

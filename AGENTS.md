@@ -12,11 +12,12 @@
 - Profile settings use owner-scoped typed Cloud queries, with personal-name synchronization in a database trigger so independent section saves cannot diverge.
 - Avatar records store owner-folder storage paths, not expiring links; resolve private signed URLs centrally in AuthContext for consistent account displays.
 - Resolve project entitlement before fetching exact records; shared disclosure helpers whitelist teaser output for listings, detail and MCP so private data is never masked after delivery.
-- Public teasers use a security-invoker view over a fixed, parameter-free security-definer whitelist; base project RLS remains owner/accepted-only and ticket sort keys are band ordinals, so anonymous listing reads never expose raw rows.
+- Disclosure rule (owner-approved 2026-12-15): signed-out callers get no listing data at all; signed-in members get only the blind teaser (project_teaser / project_discovery, security-invoker views over parameter-free security-definer whitelists that return nothing without auth.uid() or service_role); every other project fact (all tabs except Summary, exact figures, document index, summary PDF, Q&A, identity) opens only to the owner or an investor whose request was accepted (private.has_project_access). The investment mandate gates sending a request, never viewing. Base project RLS remains owner/accepted-only and ticket sort keys are band ordinals.
 
-- Use saved numeric inputs for charts and qualification-entitled base-case rows for portfolio returns; never derive project figures or counterfactuals from display strings or illustrative models.
+- Use saved numeric inputs for charts and acceptance-entitled base-case rows for portfolio returns; never derive project figures or counterfactuals from display strings or illustrative models.
 
 - Canonical auth pages own signup and recovery; legacy URLs are redirects that preserve destinations, and retired marketing topics redirect to their canonical public pages.
+- News-to-project links are read only through news_project_links(), which returns links to owned or accepted projects; news_item.related_project_ids is not granted to clients.
 - Gate evidence uses the displayed immutable agreement row; mandate uses compatible ticket bands with ambiguous legacy bands left for member confirmation.
 - Once-only mandate review is persisted in the investor profile and wraps Express interest only so listing workflows remain available; UI and scheduled decisions share the UTC working-day SLA.
 - Use the stock Sidebar provider with controlled per-user collapse persistence so mobile navigation has a labelled drawer and desktop retains an icon rail.
@@ -37,9 +38,9 @@
 - The stage wizard shares one declarative field contract across creation, editing and promotion; its transactional owner-only save retains project identity, revisions and stage events.
 - Published working copies live in an owner-only submission workspace; accepted project readers receive the last published document, never unsaved edits.
 
-- Investor information uses the qualification RPC through isQualifiedInvestor in access.ts; identity acceptance and data-room approval remain separate because neither qualification nor payment authorizes disclosure of counterparties.
+- Investor information (investor_project) and identity (project_identity) both require acceptance; data-room approval stays separate. isQualifiedInvestor in access.ts only decides whether an investor may send or re-send a request (also enforced in private.enforce_access_request_decision).
 
-- Generated PDFs use fresh qualification-protected database inputs, generic metadata and a forced banded teaser; recipient watermark and as-of dates retain forwardable-copy provenance.
-- Submission previews use the database disclosure projection rather than a separate client whitelist, so consent describes precisely what qualified readers receive.
-- MCP tools resolve the verified token to a real account and share interface qualification, acceptance and preview helpers; personal lists are caller-scoped and no tool joins raw project rows.
-- Investor dashboards use the shared discovery projection and fetch raw financial records only after qualification and acceptance; news matching uses public country/technology categories, never private city text.
+- Generated PDFs use fresh database inputs (teaser for any signed-in member, summary only for owner or accepted investor), generic metadata and a forced banded teaser; recipient watermark and as-of dates retain forwardable-copy provenance.
+- Listings no longer ask for pre-acceptance disclosure consent, because nothing beyond the teaser is disclosed before acceptance; the stored consent and banding columns are kept for history.
+- MCP tools resolve the verified token to a real account, return a sign-in message to signed-out callers, and share the interface's acceptance and preview helpers; personal lists are caller-scoped and no tool joins raw project rows.
+- Investor dashboards use the shared discovery projection and fetch raw financial records only after acceptance; news matching uses public country/technology categories, never private city text.

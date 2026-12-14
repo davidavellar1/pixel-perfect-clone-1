@@ -42,7 +42,7 @@ function database(anonymous = false) {
           developer: { name: "Private developer", contactName: "Private contact", position: "Director" } }, error: null };
       }
       assert.equal(name, "investor_project");
-      assert.equal(qualified, true);
+      assert.equal(accepted, true);
       return { data: { id: "p", exact: !banded || accepted, leakedTitle: "Private project",
         document: { stage: "development", version: "Private version", step: "Private step",
           answers: { country: "FR", capacity: "8", capex: "12000000", title: "Private project",
@@ -83,9 +83,9 @@ const inputs = [ { query: null, countryCode: null, technology: null, lifecycleSt
 
 describe("Actual MCP handler disclosure", () => {
   for (const [index, module] of tools.entries()) {
-    for (const state of ["unqualified", "qualified-unaccepted", "accepted"] as const) {
+    for (const state of ["unqualified", "qualified-unaccepted", "accepted", "accepted-unqualified"] as const) {
       it(`${module.default.name}: ${state} response shape`, async () => {
-        qualified = state !== "unqualified"; accepted = state === "accepted"; resolved = true; banded = false;
+        qualified = state === "qualified-unaccepted" || state === "accepted"; accepted = state.startsWith("accepted"); resolved = true; banded = false;
         calls.length = 0; filters.length = 0;
         // Invoke the SDK definition's actual handler, not a duplicate projection.
         const tool = module.default as { handler: (input: unknown, ctx: ToolContext) => unknown };
@@ -98,9 +98,10 @@ describe("Actual MCP handler disclosure", () => {
           assert.deepEqual(Object.keys(entry.project).sort(), ["id", "publicRef", "teaserTitle", "countryCode", "technology",
             "projectType", "lifecycleStage", "capacityBand", "capexBand", "instrument", "minTicketBand", "minTicketSort",
             "offtakeCommittedLoadPct", "transactionTermsPublished", "createdAt"].sort());
-          assert.equal(Object.hasOwn(entry, "information"), qualified);
+          // Information and identity open on acceptance alone; the mandate opens nothing.
+          assert.equal(Object.hasOwn(entry, "information"), accepted);
           assert.equal(Object.hasOwn(entry, "identity"), accepted);
-          if (qualified) {
+          if (accepted) {
             assert.equal(entry.information.exact, true);
             assert.equal(entry.information.document.answers.capacity, "8");
             assert.equal(entry.information.document.answers.capex, "12000000");
@@ -114,8 +115,8 @@ describe("Actual MCP handler disclosure", () => {
         assert.equal(JSON.stringify(response).includes("slug"), false);
         if (index === 1 || index === 3) assert.ok(filters.includes(`project_teaser:public_ref:${PUBLIC_REF}`));
         assert.equal(calls.includes("getUser"), true);
-        assert.equal(calls.includes("is_qualified_investor"), true);
-        assert.equal(calls.includes("investor_project"), qualified);
+        assert.equal(calls.includes("is_qualified_investor"), false);
+        assert.equal(calls.includes("investor_project"), accepted);
         assert.equal(calls.includes("project_identity"), accepted);
         assert.ok(filters.includes("access_request:investor_user_id:real-user"));
         if (index === 2) assert.ok(filters.includes("watchlist_item:user_id:real-user"));
@@ -132,24 +133,27 @@ describe("Actual MCP handler disclosure", () => {
         assert.equal(calls.includes("upsert"), false);
         assert.equal(calls.includes("access_request"), false); assert.equal(calls.includes("watchlist_item"), false);
         assert.equal(calls.includes("is_qualified_investor"), false);
+        // Signed-out callers do not even get the teaser.
+        assert.equal(calls.includes("project_teaser"), false);
+        assert.equal(json.includes("Heat network"), false);
       });
     }
   }
-  it("qualification alone respects the listing's band-until-acceptance flag", async () => {
-    qualified = true; accepted = false; resolved = true; banded = true;
+  it("a completed mandate alone reveals nothing beyond the teaser", async () => {
+    qualified = true; accepted = false; resolved = true; banded = false; calls.length = 0;
     const response = await tools[1]?.default.handler({ publicRef: PUBLIC_REF }, context());
     assert.ok(response);
     const json = JSON.stringify(response);
-    assert.equal(json.includes('"exact":false'), true);
-    assert.equal(json.includes('"capacity":"8"'), false);
+    assert.equal(json.includes('"information"'), false);
+    assert.equal(json.includes('"identity"'), false);
     assert.equal(json.includes("12000000"), false);
-    assert.equal(json.includes("4000000"), false);
+    assert.equal(calls.includes("investor_project"), false);
   });
-  it("acceptance without qualification reveals identity, not investor information", async () => {
+  it("acceptance without a completed mandate reveals information and identity", async () => {
     qualified = false; accepted = true; resolved = true; banded = false;
     const response = await tools[1]?.default.handler({ publicRef: PUBLIC_REF }, context());
     const json = JSON.stringify(response);
     assert.equal(json.includes('"identity"'), true);
-    assert.equal(json.includes('"information"'), false);
+    assert.equal(json.includes('"information"'), true);
   });
 });

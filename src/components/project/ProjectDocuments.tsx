@@ -166,7 +166,7 @@ const ProjectDocuments = ({
           </div>
         )}
       </div>
-      <GeneratedProjectDocuments projectId={projectId}/>
+      <GeneratedProjectDocuments projectId={projectId} entitled/>
     </div>
   );
 };

@@ -9,15 +9,13 @@ const REF = "3f1c2a9e-8b7d-4c6e-9a5f-1d2e3f4a5b6c";
 import { publishedBandRange } from "./bands";
 
 describe("Project disclosure", () => {
-  it("raw investor figures require both qualification and acceptance; owners retain their own records", () => {
-    assert.equal(canReadAcceptedFigures("teaser", false), false);
-    assert.equal(canReadAcceptedFigures("teaser", true), false);
-    assert.equal(canReadAcceptedFigures("granted", false), false);
-    assert.equal(canReadAcceptedFigures("granted", true), true);
-    assert.equal(canReadAcceptedFigures("granted_full", true), true);
-    assert.equal(canReadAcceptedFigures("teaser", false, true), true);
+  it("restricted figures open on acceptance alone; owners retain their own records", () => {
+    for (const state of ["teaser", "pending", "declined", "withdrawn", "lapsed"] as const) assert.equal(canReadAcceptedFigures(state), false);
+    assert.equal(canReadAcceptedFigures("granted"), true);
+    assert.equal(canReadAcceptedFigures("granted_full"), true);
+    assert.equal(canReadAcceptedFigures("teaser", true), true);
   });
-  it("accepted unqualified detail never fetches the raw project record", async () => {
+  it("an accepted investor reads the project even without a completed mandate", async () => {
     const calls: string[] = [];
     const client = { rpc: async () => ({ data: false, error: null }), from(table: string) {
       calls.push(table);
@@ -28,9 +26,8 @@ describe("Project disclosure", () => {
       return chain;
     } } as unknown as SupabaseClient<Database>;
     const result = await loadDisclosedProject(client, REF, "u");
-    assert.equal(result.project, null);
     assert.equal(result.request?.state, "granted");
-    assert.equal(calls.includes("project"), false);
+    assert.equal(calls.includes("project"), true);
   });
   it("preserves published ranges for bundle consumers", () => {
     assert.deepEqual(publishedBandRange("25-50 MW"), { label: "25-50 MW", min: 25, max: 50 });
