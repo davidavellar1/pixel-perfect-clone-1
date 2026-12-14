@@ -30,6 +30,7 @@ export type Database = {
           source: string
           to_state: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           event: string
@@ -102,6 +103,7 @@ export type Database = {
           status: Database["public"]["Enums"]["request_status"]
           submitted_at: string
         }
+        ComputedFields: never
         Insert: {
           authority_affirmed?: boolean | null
           authority_text?: string | null
@@ -225,6 +227,7 @@ export type Database = {
           website: string | null
           would_lead_club: boolean
         }
+        ComputedFields: never
         Insert: {
           access_request_id: string
           advisers_receiving_info?: string | null
@@ -318,7 +321,7 @@ export type Database = {
           listing_consent_at: string | null
           name: string
           referral_position: string | null
-          services: Json
+          services: NonNullable<Json>
           slug: string
           sort_order: number
           tags: string[]
@@ -326,6 +329,7 @@ export type Database = {
           verified: boolean
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: Database["public"]["Enums"]["advisor_category"]
@@ -340,7 +344,7 @@ export type Database = {
           listing_consent_at?: string | null
           name: string
           referral_position?: string | null
-          services?: Json
+          services?: NonNullable<Json>
           slug: string
           sort_order?: number
           tags?: string[]
@@ -362,7 +366,7 @@ export type Database = {
           listing_consent_at?: string | null
           name?: string
           referral_position?: string | null
-          services?: Json
+          services?: NonNullable<Json>
           slug?: string
           sort_order?: number
           tags?: string[]
@@ -380,6 +384,7 @@ export type Database = {
           id: string
           question_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -419,6 +424,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           central?: number | null
           confidence: string
@@ -458,6 +464,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -482,6 +489,7 @@ export type Database = {
           bundle_id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           bundle_id: string
@@ -520,6 +528,7 @@ export type Database = {
           share_pct: number | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -571,6 +580,7 @@ export type Database = {
           security: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           as_of?: string | null
           contingency_amount?: number | null
@@ -637,6 +647,7 @@ export type Database = {
           state: string
           target_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_question?: string | null
           created_at?: string
@@ -723,6 +734,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           carbon_price_regime?: string | null
           carbon_price_regime_confidence?: string | null
@@ -821,6 +833,7 @@ export type Database = {
           id: number
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -847,6 +860,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           countries_of_operation?: string[] | null
@@ -897,6 +911,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           access_level?: Database["public"]["Enums"]["document_access"]
           category?: string | null
@@ -943,6 +958,7 @@ export type Database = {
           status: Database["public"]["Enums"]["request_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_id: string
@@ -981,6 +997,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1027,6 +1044,7 @@ export type Database = {
           unleveraged_irr_pct: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capex?: number | null
           concession_term_years?: number | null
@@ -1089,6 +1107,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget_eur?: number | null
           call_url: string
@@ -1138,18 +1157,19 @@ export type Database = {
           actor: string
           at: string
           change: string
-          diff: Json
+          diff: NonNullable<Json>
           entity: string
           entity_id: string
           entity_slug: string
           id: number
           source_url: string | null
         }
+        ComputedFields: never
         Insert: {
           actor?: string
           at?: string
           change: string
-          diff?: Json
+          diff?: NonNullable<Json>
           entity: string
           entity_id: string
           entity_slug: string
@@ -1160,7 +1180,7 @@ export type Database = {
           actor?: string
           at?: string
           change?: string
-          diff?: Json
+          diff?: NonNullable<Json>
           entity?: string
           entity_id?: string
           entity_slug?: string
@@ -1177,6 +1197,7 @@ export type Database = {
           status: string
           wave: number
         }
+        ComputedFields: never
         Insert: {
           last_swept_at?: string | null
           notes?: string | null
@@ -1229,6 +1250,7 @@ export type Database = {
           updated_at: string
           verified_by: string
         }
+        ComputedFields: never
         Insert: {
           administering_body: string
           amount_basis?: string | null
@@ -1331,6 +1353,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           capital_source?: Database["public"]["Enums"]["capital_source"] | null
           company_name?: string | null
@@ -1403,6 +1426,7 @@ export type Database = {
           user_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           client_accepted_at?: string | null
@@ -1440,6 +1464,7 @@ export type Database = {
           require_construction_risk_appetite: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           electronic_execution_consent?: boolean
@@ -1490,6 +1515,7 @@ export type Database = {
           tariff_index: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           as_of?: string | null
           created_at?: string
@@ -1543,6 +1569,7 @@ export type Database = {
           topic: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -1580,6 +1607,7 @@ export type Database = {
           status: Database["public"]["Enums"]["milestone_status"]
           target_date: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1619,6 +1647,7 @@ export type Database = {
           sha256: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           effective_from?: string
@@ -1648,6 +1677,7 @@ export type Database = {
           signed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           document_version?: string
           entity_name?: string | null
@@ -1684,6 +1714,7 @@ export type Database = {
           requested_at: string
           source_id: string
         }
+        ComputedFields: never
         Insert: {
           request_id: number
           requested_at?: string
@@ -1728,6 +1759,7 @@ export type Database = {
           url: string
           why_it_matters: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: Database["public"]["Enums"]["news_category"]
           counterparties?: string[]
@@ -1806,6 +1838,7 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           consecutive_failures?: number
@@ -1865,6 +1898,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_request_id?: string | null
           body?: string | null
@@ -1925,6 +1959,7 @@ export type Database = {
           total_buildings: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           as_of?: string | null
           contracted_count?: number
@@ -1974,6 +2009,7 @@ export type Database = {
           updated_at: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           benchmark?: string | null
           created_at?: string
@@ -2017,6 +2053,7 @@ export type Database = {
           updated_at: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           country_code?: string | null
           created_at?: string
@@ -2084,6 +2121,7 @@ export type Database = {
           verified: boolean
           visibility: Database["public"]["Enums"]["project_visibility"]
         }
+        ComputedFields: never
         Insert: {
           asked_fields?: string[] | null
           band_until_acceptance?: boolean
@@ -2183,6 +2221,7 @@ export type Database = {
           project_id: string
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           advisor_id: string
           created_at?: string
@@ -2229,6 +2268,7 @@ export type Database = {
           project_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capex_variance_pct?: number | null
           connections?: number | null
@@ -2273,6 +2313,7 @@ export type Database = {
           stage: Database["public"]["Enums"]["deal_stage"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           indicated_commitment?: number | null
@@ -2313,12 +2354,13 @@ export type Database = {
           loi_deadline: string | null
           management_meetings_window: string | null
           parties_under_nda: number | null
-          parties_under_nda_breakdown: Json
+          parties_under_nda_breakdown: NonNullable<Json>
           process_type: Database["public"]["Enums"]["process_type"]
           project_id: string
           target_close: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adviser_disclosed?: boolean
           as_of?: string | null
@@ -2330,7 +2372,7 @@ export type Database = {
           loi_deadline?: string | null
           management_meetings_window?: string | null
           parties_under_nda?: number | null
-          parties_under_nda_breakdown?: Json
+          parties_under_nda_breakdown?: NonNullable<Json>
           process_type?: Database["public"]["Enums"]["process_type"]
           project_id: string
           target_close?: string | null
@@ -2347,7 +2389,7 @@ export type Database = {
           loi_deadline?: string | null
           management_meetings_window?: string | null
           parties_under_nda?: number | null
-          parties_under_nda_breakdown?: Json
+          parties_under_nda_breakdown?: NonNullable<Json>
           process_type?: Database["public"]["Enums"]["process_type"]
           project_id?: string
           target_close?: string | null
@@ -2373,6 +2415,7 @@ export type Database = {
           submission_version: string
           to_stage: Database["public"]["Enums"]["lifecycle_stage"]
         }
+        ComputedFields: never
         Insert: {
           actor_user_id: string
           from_stage: Database["public"]["Enums"]["lifecycle_stage"]
@@ -2403,19 +2446,20 @@ export type Database = {
       }
       project_submission_work: {
         Row: {
-          document: Json
+          document: NonNullable<Json>
           owner_user_id: string
           project_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          document: Json
+          document: NonNullable<Json>
           owner_user_id: string
           project_id: string
           updated_at?: string
         }
         Update: {
-          document?: Json
+          document?: NonNullable<Json>
           owner_user_id?: string
           project_id?: string
           updated_at?: string
@@ -2439,7 +2483,7 @@ export type Database = {
           distribution_policy: string | null
           downside_equity_irr_pct: number | null
           drag_along_threshold: number | null
-          drawdown_tranches: Json
+          drawdown_tranches: NonNullable<Json>
           equity_sought: number | null
           exit_routes: string[]
           expected_hold_years: number | null
@@ -2448,7 +2492,7 @@ export type Database = {
           instrument: Database["public"]["Enums"]["transaction_instrument"]
           min_ticket: number | null
           observer_threshold: number | null
-          post_money_ownership: Json
+          post_money_ownership: NonNullable<Json>
           pre_emption: boolean
           pre_money_equity: number | null
           project_id: string
@@ -2459,8 +2503,9 @@ export type Database = {
           tag_along: boolean
           target_equity_irr_pct: number | null
           updated_at: string
-          use_of_proceeds: Json
+          use_of_proceeds: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           as_of?: string | null
           board_seat_threshold?: number | null
@@ -2469,7 +2514,7 @@ export type Database = {
           distribution_policy?: string | null
           downside_equity_irr_pct?: number | null
           drag_along_threshold?: number | null
-          drawdown_tranches?: Json
+          drawdown_tranches?: NonNullable<Json>
           equity_sought?: number | null
           exit_routes?: string[]
           expected_hold_years?: number | null
@@ -2478,7 +2523,7 @@ export type Database = {
           instrument?: Database["public"]["Enums"]["transaction_instrument"]
           min_ticket?: number | null
           observer_threshold?: number | null
-          post_money_ownership?: Json
+          post_money_ownership?: NonNullable<Json>
           pre_emption?: boolean
           pre_money_equity?: number | null
           project_id: string
@@ -2489,7 +2534,7 @@ export type Database = {
           tag_along?: boolean
           target_equity_irr_pct?: number | null
           updated_at?: string
-          use_of_proceeds?: Json
+          use_of_proceeds?: NonNullable<Json>
         }
         Update: {
           as_of?: string | null
@@ -2499,7 +2544,7 @@ export type Database = {
           distribution_policy?: string | null
           downside_equity_irr_pct?: number | null
           drag_along_threshold?: number | null
-          drawdown_tranches?: Json
+          drawdown_tranches?: NonNullable<Json>
           equity_sought?: number | null
           exit_routes?: string[]
           expected_hold_years?: number | null
@@ -2508,7 +2553,7 @@ export type Database = {
           instrument?: Database["public"]["Enums"]["transaction_instrument"]
           min_ticket?: number | null
           observer_threshold?: number | null
-          post_money_ownership?: Json
+          post_money_ownership?: NonNullable<Json>
           pre_emption?: boolean
           pre_money_equity?: number | null
           project_id?: string
@@ -2519,7 +2564,7 @@ export type Database = {
           tag_along?: boolean
           target_equity_irr_pct?: number | null
           updated_at?: string
-          use_of_proceeds?: Json
+          use_of_proceeds?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -2550,6 +2595,7 @@ export type Database = {
           source: string
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           administering_body?: string | null
           amount?: number | null
@@ -2617,6 +2663,7 @@ export type Database = {
           is_public: boolean
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           answer_body?: string | null
           answered_at?: string | null
@@ -2663,6 +2710,7 @@ export type Database = {
           stream: string
           structure: string | null
         }
+        ComputedFields: never
         Insert: {
           counterparty?: string | null
           created_at?: string
@@ -2701,6 +2749,7 @@ export type Database = {
           project_id: string
           severity: Database["public"]["Enums"]["risk_severity"] | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -2742,6 +2791,7 @@ export type Database = {
           sfdr_article: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           co2_tonnes_per_year?: number | null
           created_at?: string
@@ -2786,6 +2836,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -2823,6 +2874,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           categories?: Database["public"]["Enums"]["news_category"][]
           country_codes?: string[]
@@ -2854,6 +2906,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -2887,6 +2940,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2908,6 +2962,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           id?: string
@@ -2958,6 +3013,7 @@ export type Database = {
           technology: Database["public"]["Enums"]["technology"] | null
           transaction_terms_published: boolean | null
         }
+        ComputedFields: never
         Relationships: []
       }
       project_teaser: {
@@ -2980,6 +3036,7 @@ export type Database = {
           technology: Database["public"]["Enums"]["technology"] | null
           transaction_terms_published: boolean | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -2997,7 +3054,7 @@ export type Database = {
         Returns: boolean
       }
       contact_request_inbox: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           admin_question: string
           created_at: string
@@ -3034,9 +3091,12 @@ export type Database = {
         }[]
       }
       investor_project: { Args: { _project_id: string }; Returns: Json }
-      is_qualified_investor: { Args: never; Returns: boolean }
+      is_qualified_investor: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       member_message_inbox: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           body: string
           created_at: string
@@ -3050,7 +3110,7 @@ export type Database = {
         }[]
       }
       news_claim_fetched: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           body: string
           error_msg: string
@@ -3058,8 +3118,15 @@ export type Database = {
           status_code: number
         }[]
       }
+      news_project_links: {
+        Args: { _news_ids?: string[]; _project_id?: string }
+        Returns: {
+          news_item_id: string
+          project_id: string
+        }[]
+      }
       news_source_health: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           consecutive_failures: number
@@ -3078,7 +3145,7 @@ export type Database = {
         Returns: Json
       }
       project_discovery_rows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           capacity_band: string
           capex_band: string
@@ -3107,7 +3174,7 @@ export type Database = {
       project_owner_user_id: { Args: { _project_id: string }; Returns: string }
       project_pdf_inputs: { Args: { _project_id: string }; Returns: Json }
       project_teaser_rows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           capacity_band: string
           capex_band: string
