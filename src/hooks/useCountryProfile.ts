@@ -16,3 +16,19 @@ export function useCountryProfile(code: string | null | undefined) {
   }, [cc]);
   return { row: state.code === cc ? state.row : null, loading: state.code !== cc || state.loading, failed: state.failed };
 }
+
+let libraryRequest: Promise<Map<string, CountryProfile>> | null = null;
+/** The whole country library, fetched once and shared by every card that shows a library line. */
+export function useCountryLibrary() {
+  const [library, setLibrary] = useState<Map<string, CountryProfile> | null>(null);
+  useEffect(() => {
+    let active = true;
+    libraryRequest ??= Promise.resolve(supabase.from("country_profile").select("*")).then(({ data, error }) => {
+      if (error) { libraryRequest = null; throw error; }
+      return new Map((data ?? []).map((row) => [row.country_code, row]));
+    });
+    libraryRequest.then((rows) => { if (active) setLibrary(rows); }, () => { if (active) setLibrary(new Map()); });
+    return () => { active = false; };
+  }, []);
+  return library;
+}

@@ -16,6 +16,7 @@ export interface ProjectListing {
   city: string;
   region: string;
   country: string;
+  countryCode?: string;
   category: string;
   technology: string;
   stage: string;
@@ -99,7 +100,7 @@ export const useProjectListings = () => {
       return {
         exactFiguresAvailable:Boolean(exact),
         id, publicRef: row.public_ref ?? "", title: identityMap.get(id)?.title ?? exact?.title ?? `${row.teaser_title ?? ""}, ${country}`,
-        teaserTitle: row.teaser_title ?? "", city: "", region: country, country,
+        teaserTitle: row.teaser_title ?? "", city: "", region: country, country, countryCode: row.country_code ?? "",
         category: readable(row.project_type), technology: readable(row.technology),
         stage: readable(row.lifecycle_stage), generation: "", publicSupport: exact?.public_cofinancing_status === "Committed" || exact?.public_cofinancing_status === "In progress",
         capacityMw: exact?.capacity_mw ?? 0, capex: financial?.capex ?? null, targetIrr: caseMap.get(id)?.equity_irr_pct ?? null, equitySought: transaction?.equity_sought ?? null, minTicket: transaction?.min_ticket ?? null,

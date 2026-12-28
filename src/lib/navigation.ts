@@ -1,4 +1,4 @@
-import { Bell, Boxes, Briefcase, Building2, Heart, HelpCircle, Landmark, LayoutGrid, MessageSquare, Users, type LucideIcon } from "lucide-react";
+import { Bell, Boxes, Briefcase, Building2, Compass, Heart, HelpCircle, Landmark, LayoutGrid, MessageSquare, Users, type LucideIcon } from "lucide-react";
 
 // Every member gets the same workspace: anyone can invest in projects and anyone can list one.
 
@@ -24,7 +24,7 @@ export const LISTING_PATH = "/app/listing";
 export const NAV_GROUPS: NavGroup[] = [
   { label: "Discover", items: [
     { key: "overview", label: "Overview", to: "/app", icon: LayoutGrid },
-    { key: "opportunities", label: "Opportunities", to: "/app/opportunities", icon: LayoutGrid },
+    { key: "opportunities", label: "Opportunities", to: "/app/opportunities", icon: Compass },
     { key: "public-funding", label: "Public Funding", to: "/app/public-funding", icon: Landmark },
     { key: "ecosystem", label: "Advisors & ecosystem", to: "/app/ecosystem", icon: Users },
   ] },
