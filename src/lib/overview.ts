@@ -13,7 +13,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * The four Overview tiles. Each is a count or a sum over the member's own rows:
  * - invested in: project_interest rows of this member at the closed stage;
  * - listed: project rows this member owns with visibility listed;
- * - deployed: indicated_commitment summed over those closed project_interest rows;
+ * - committed: indicated_commitment summed over those closed project_interest rows;
  * - sought: project_transaction.equity_sought summed over those listed projects.
  * A side with no rows reads zero. Rows that exist without an amount read as a typed absence, never as zero.
  */
@@ -26,11 +26,11 @@ export function overviewTiles(input: { interests: readonly Interest[]; listings:
     return amount == null ? [] : [Number(amount)];
   });
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-  const deployed: Tile = !closed.length
-    ? { label: "Capital deployed", value: eurCompact(0), caption: "Indicated commitment on deals you closed here", absent: false }
+  const committedTile: Tile = !closed.length
+    ? { label: "Capital committed", value: eurCompact(0), caption: "Indicated commitment on deals you closed here", absent: false }
     : !committed.length
-    ? { label: "Capital deployed", value: absenceCopy({ kind: "absence", reason: "not_provided" }, ""), caption: `No commitment recorded on your ${count(closed.length, "closed deal", "closed deals")}`, absent: true }
-    : { label: "Capital deployed", value: eurCompact(sum(committed.map((row) => Number(row.indicated_commitment)))), caption: `Indicated commitment, recorded on ${committed.length} of ${count(closed.length, "closed deal", "closed deals")}`, absent: false };
+    ? { label: "Capital committed", value: absenceCopy({ kind: "absence", reason: "not_provided" }, ""), caption: `No commitment recorded on your ${count(closed.length, "closed deal", "closed deals")}`, absent: true }
+    : { label: "Capital committed", value: eurCompact(sum(committed.map((row) => Number(row.indicated_commitment)))), caption: `Indicated commitment on deals you closed here, recorded on ${committed.length} of ${count(closed.length, "closed deal", "closed deals")}`, absent: false };
   const unstated = listed.filter((listing) => !input.offers.some((offer) => offer.project_id === listing.id && offer.equity_sought != null))
     .map((listing) => ({ listing, absence: resolveProjectField("stage.equitySought", listing.lifecycle_stage, null, listing.asked_fields) }));
   const firstAbsence = unstated.find((row) => row.absence.kind === "absence" && row.absence.reason === "not_provided") ?? unstated[0];
@@ -42,7 +42,7 @@ export function overviewTiles(input: { interests: readonly Interest[]; listings:
   return [
     { label: "Projects invested in", value: String(closed.length), caption: "Deals you closed with a developer introduced here", absent: false },
     { label: "Projects listed", value: String(listed.length), caption: "Your projects open to investors now", absent: false },
-    deployed,
+    committedTile,
     seeking,
   ];
 }

@@ -15,11 +15,11 @@ const listing = (id: string, visibility = "listed", stage = "development") => ({
 
 it("a member with nothing on either side still gets all four tiles at zero", () => {
   const tiles = overviewTiles({ interests: [], listings: [], offers: [] });
-  assert.deepEqual(tiles.map((t) => t.label), ["Projects invested in", "Projects listed", "Capital deployed", "Capital being sought"]);
+  assert.deepEqual(tiles.map((t) => t.label), ["Projects invested in", "Projects listed", "Capital committed", "Capital being sought"]);
   assert.deepEqual(tiles.map((t) => t.value), ["0", "0", "EUR 0", "EUR 0"]);
   assert.equal(tiles.every((t) => t.caption.length > 0 && !t.absent), true);
 });
-it("invested counts closed deals only and deployed sums their indicated commitment", () => {
+it("invested counts closed deals only and committed sums their indicated commitment", () => {
   const tiles = overviewTiles({ interests: [
     { project_id: "a", stage: "closed", indicated_commitment: 8_000_000 },
     { project_id: "b", stage: "financial_close", indicated_commitment: null },

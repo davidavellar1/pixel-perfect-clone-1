@@ -168,7 +168,7 @@ const InvestorDashboard = () => {
   const stageDurations = requests.flatMap(request => request.introduction_logged_at ? [workingDaysSince(request.introduction_logged_at, asOf)] : []).filter((n) => n >= 0).sort((a, b) => a - b);
   const medianDays = stageDurations.length ? stageDurations[Math.floor(stageDurations.length / 2)] : null;
 
-  const mandateDeployed = interests.filter((interest) => normaliseStage(interest.stage) === "closed").reduce((sum, interest) => sum + Number(interest.indicated_commitment || 0), 0);
+  const closedCommitment = interests.filter((interest) => normaliseStage(interest.stage) === "closed").reduce((sum, interest) => sum + Number(interest.indicated_commitment || 0), 0);
 
   const derisked = useMemo(() => {
     const committedFinanceIds = committedProjects.map((project) => financeByProject.get(project.id)?.id).filter((id): id is string => Boolean(id));
@@ -285,11 +285,11 @@ const InvestorDashboard = () => {
         <section className="rounded-lg border border-border bg-card p-5">
           <h2 className="mb-4 font-display text-sm font-semibold">Mandate capacity</h2>
           <div className="grid grid-cols-3 gap-3 text-center text-xs">
-            <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Committed, not deployed</p><p className="mt-1 font-display text-lg font-semibold">€{((committedCapital - mandateDeployed) / 1_000_000).toFixed(1)}M</p></div>
-            <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Deployed</p><p className="mt-1 font-display text-lg font-semibold">€{(mandateDeployed / 1_000_000).toFixed(1)}M</p></div>
+            <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Committed, not yet closed</p><p className="mt-1 font-display text-lg font-semibold">€{((committedCapital - closedCommitment) / 1_000_000).toFixed(1)}M</p></div>
+            <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Committed on closed deals</p><p className="mt-1 font-display text-lg font-semibold">€{(closedCommitment / 1_000_000).toFixed(1)}M</p></div>
             {investorProfile?.ticket_band && <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Stated ticket band</p><p className="mt-1 font-display text-lg font-semibold">{TICKETS[investorProfile.ticket_band]}</p></div>}
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">A stated ticket band is not total mandate capacity. Committed and deployed amounts use saved indicated commitments.</p>
+          <p className="mt-3 text-[11px] text-muted-foreground">A stated ticket band is not total mandate capacity. Both amounts are saved indicated commitments, not money that has moved.</p>
         </section>
         <section className="rounded-lg border border-border bg-card p-5">
           <div className="mb-1 flex items-center gap-1.5">
