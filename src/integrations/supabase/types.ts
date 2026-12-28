@@ -1352,6 +1352,7 @@ export type Database = {
       }
       institution: {
         Row: {
+          aliases: string[]
           country_code: string | null
           created_at: string
           description: string | null
@@ -1365,6 +1366,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aliases?: string[]
           country_code?: string | null
           created_at?: string
           description?: string | null
@@ -1377,6 +1379,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          aliases?: string[]
           country_code?: string | null
           created_at?: string
           description?: string | null
