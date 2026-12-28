@@ -407,6 +407,13 @@
       "when": 1798480659240,
       "tag": "0057_restore_dsra_months_in_stage_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798480997912,
+      "tag": "0058_guard_dsra_months_and_store_base_min_dscr",
+      "breakpoints": true
     }
   ]
 }

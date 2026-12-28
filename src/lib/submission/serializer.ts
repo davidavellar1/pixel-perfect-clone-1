@@ -1,4 +1,4 @@
-import { emptyDocument, FIELDS, fieldsForDocument, lockedBasis, STAGES, type SubmissionDocument } from "./stageSchema";
+import { askedKeyOf, emptyDocument, FIELDS, fieldsForDocument, lockedBasis, STAGES, type SubmissionDocument } from "./stageSchema";
 import type { Tables, Json } from "@/integrations/supabase/types";
 export function normalizeDocument(d: SubmissionDocument): SubmissionDocument {
  const basis=lockedBasis(d.stage);
@@ -32,6 +32,6 @@ export function legacyDocument(p:Tables<"project">):SubmissionDocument {
  d.askedFields=p.asked_fields??[];
  return d;
 }
-export function askedDocumentKeys(d:SubmissionDocument,section:string) {return fieldsForDocument(d).filter(f=>f.section===section).map(f=>`stage.${f.key}`);}
+export function askedDocumentKeys(d:SubmissionDocument,section:string) {return fieldsForDocument(d).filter(f=>f.section===section).map(askedKeyOf);}
 export function fieldsInSection(d:SubmissionDocument,section:string) {return fieldsForDocument(d).filter(f=>f.section===section);}
 export const FIELD_KEYS=new Set(FIELDS.map(f=>f.key));

@@ -1,4 +1,4 @@
-import { fieldsForDocument, STAGES, type Stage } from "./submission/stageSchema";
+import { askedKeyOf, fieldsForDocument, STAGES, type Stage } from "./submission/stageSchema";
 export type AbsenceReason = "not_asked" | "does_not_exist_yet" | "not_applicable" | "not_provided";
 export type FieldResolution<T> = { kind: "value"; value: T } | { kind: "absence"; reason: AbsenceReason; expectedDate?: string };
 export const BASIS_FLAGS = ["measured", "modelled", "estimated"] as const;
@@ -27,5 +27,5 @@ export function absenceCopy(result: Extract<FieldResolution<unknown>, { kind: "a
 export function stageChecklist(stage: string): string[] {
   const s = stageName(stage);
   if (!(STAGES as readonly string[]).includes(s)) return [];
-  return fieldsForDocument({ version: "", stage: s as Stage, answers: {}, rows: {}, askedFields: [], step: "" }).map(f => `stage.${f.key}`);
+  return fieldsForDocument({ version: "", stage: s as Stage, answers: {}, rows: {}, askedFields: [], step: "" }).map(askedKeyOf);
 }

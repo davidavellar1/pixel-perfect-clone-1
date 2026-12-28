@@ -9,7 +9,7 @@ export const RISK_OPTIONS = ["Demand / offtake", "Heat source availability", "Si
 export const OBJECTIVES = ["Climate change mitigation", "Climate change adaptation", "Water and marine resources", "Circular economy", "Pollution prevention and control", "Biodiversity and ecosystems"];
 export type SubmissionDocument = { version: string; stage: Stage | ""; answers: Record<string, string>; rows: Record<string, Record<string, string>[]>; askedFields: string[]; step: string };
 export const emptyDocument = (): SubmissionDocument => ({ version: "2026-11-stage-wizard-1", stage: "", answers: {}, rows: {}, askedFields: [], step: "basics" });
-export type FieldSpec = { key: string; label: string; section: string; stages?: readonly Stage[]; required?: boolean; type?: "text" | "number" | "date" | "textarea" | "select" | "multi"; options?: readonly (readonly [string,string])[]; max?: number; limit?: number; integer?: boolean; unit?: string; help?: string; when?: (d: SubmissionDocument) => boolean };
+export type FieldSpec = { key: string; label: string; section: string; stages?: readonly Stage[]; required?: boolean; type?: "text" | "number" | "date" | "textarea" | "select" | "multi"; options?: readonly (readonly [string,string])[]; max?: number; limit?: number; integer?: boolean; unit?: string; help?: string; askedKey?: string; when?: (d: SubmissionDocument) => boolean };
 const afterConcept: Stage[] = ["feasibility", "development", "construction", "operational"];
 const late: Stage[] = ["development", "construction", "operational"];
 const design: Stage[] = ["feasibility", "development", "construction"];
@@ -59,6 +59,7 @@ export const FIELDS: FieldSpec[] = [
  {key:"targetClose",label:"Target financial close quarter",section:"transaction",stages:["development","construction"],required:true},
  {key:"debtStatus",label:"Debt status",section:"financial",stages:["development","construction"],required:true,type:"select",options:options(["Not approached","Sounded","Term sheet held","Credit approved"])},
  {key:"dsra_months",label:"Debt service reserve account",section:"financial",stages:late,type:"number",integer:true,max:32767,unit:"months of debt service",help:"The number of months of debt service the lender requires you to hold in reserve. Leave blank if the debt is not yet agreed."},
+ {key:"min_dscr",label:"Minimum DSCR, base case",section:"financial",stages:late,type:"number",askedKey:"project_case.base.min_dscr",help:"The lowest debt service cover ratio across the base case, as your model shows it. Leave blank if the debt is not yet agreed."},
  {key:"baseIrr",label:"Target equity IRR at underwriting, percent (base case)",section:"financial",stages:late,required:true,type:"number"},
  {key:"cashYield",label:"Target cash yield percent (base case)",section:"financial",stages:late,required:true,type:"number"},
  {key:"returnBasis",label:"Returns basis (base case)",section:"financial",stages:late,required:true,type:"select",options:options(["measured","modelled","estimated"])},
@@ -85,6 +86,8 @@ export const FIELDS: FieldSpec[] = [
  {key:"notifyUsers",label:"Request notification emails",section:"access"},
  {key:"constructionAppetite",label:"Require construction-risk appetite",section:"access",type:"select",options:yesNo},
 ];
+/** The key a question is recorded under in the asked-field list. */
+export const askedKeyOf = (f: FieldSpec) => f.askedKey ?? `stage.${f.key}`;
 export function fieldsForDocument(d: SubmissionDocument) { return FIELDS.filter(f=>(!f.stages || (d.stage!=="" && f.stages.includes(d.stage))) && (!f.when || f.when(d))); }
 export function lockedBasis(stage: Stage | "") { return stage==="concept" ? "estimated" : stage==="feasibility" ? "modelled" : null; }
 export function promotionFields(d: SubmissionDocument, from: Stage) { const previous=fieldsForDocument({...d,stage:from}); const keys=new Set(previous.map(f=>f.key)); return fieldsForDocument(d).filter(f=>!keys.has(f.key)); }

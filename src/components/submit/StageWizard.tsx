@@ -16,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useSearchParams } from "@/lib/router-compat";
 import { cn } from "@/lib/utils";
 import { FEE_SENTENCE } from "@/lib/fee";
-import { STAGES, STAGE_LABELS, FIELDS, emptyDocument, documentSchema, fieldsForDocument, lockedBasis, nextStage, promotionFields, actualYears, type Stage, type SubmissionDocument, type FieldSpec } from "@/lib/submission/stageSchema";
+import { askedKeyOf, STAGES, STAGE_LABELS, FIELDS, emptyDocument, documentSchema, fieldsForDocument, lockedBasis, nextStage, promotionFields, actualYears, type Stage, type SubmissionDocument, type FieldSpec } from "@/lib/submission/stageSchema";
 import { normalizeDocument, serializeDocument, parseDocument, legacyDocument } from "@/lib/submission/serializer";
 import type { Json, Tables } from "@/integrations/supabase/types";
 const SECTIONS=[['basics','Project basics'],['risks','Risks and assumptions'],['technical','Technical'],['financial','Financial'],['funding','Public funding'],['construction','Construction'],['actuals','Operating actuals'],['sustainability','Sustainability'],['transaction','Transaction'],['access','Access criteria'],['review','Review and save']] as const;
@@ -53,7 +53,7 @@ export default function StageWizard(){
    form.reset(d);asked.current.set(d.stage,new Set(d.askedFields));
   }catch(e){if(!cancelled)setError(e instanceof Error?e.message:'Could not load this listing.');}finally{if(!cancelled)setLoading(false);}
  })();return()=>{cancelled=true;};},[requestedId,requestedPromotion,user?.id,form]);
- useEffect(()=>{if(!document.stage)return;const keys=asked.current.get(document.stage)??new Set<string>();for(const f of shown.filter(f=>f.section===currentSection))keys.add(`stage.${f.key}`);
+ useEffect(()=>{if(!document.stage)return;const keys=asked.current.get(document.stage)??new Set<string>();for(const f of shown.filter(f=>f.section===currentSection))keys.add(askedKeyOf(f));
   if(currentSection==='technical'&&document.stage!=='concept'&&document.stage!=='operational')for(const key of ['designMix','contractedLoad','signedLoad','negotiationLoad','buildings'])keys.add(`stage.${key}`);
   if(currentSection==='actuals'&&actualYears(document)>0)keys.add('stage.actuals');
   asked.current.set(document.stage,keys);
