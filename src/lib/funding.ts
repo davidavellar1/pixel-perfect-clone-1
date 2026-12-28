@@ -328,3 +328,88 @@ export const useOwnProjects = () => {
   }, [user]);
   return { projects, loading };
 };
+
+/** The catalogue value for a programme that is live. Anything else stays off the investor page. */
+export const LIVE_STATUS = "active";
+export const isLive = (p: Pick<FundingProgramme, "status">) => p.status === LIVE_STATUS;
+
+export type FitResult = "match" | "no_match" | "not_assessable";
+export type FitRow = {
+  key: "country" | "stage" | "technology" | "project_type" | "applicant";
+  label: string;
+  requires: string;
+  projectIs: string;
+  result: FitResult;
+  note?: string;
+};
+export type ProgrammeFit = { rows: FitRow[]; matched: number; total: number; failed: number };
+
+const NO_RESTRICTION = "No restriction";
+const countryOf = (code: string) => COUNTRY_NAMES[code] || code;
+
+/**
+ * Five recorded criteria of a programme against one project record. An empty list on the
+ * programme is no restriction and matches. A criterion that cannot be compared is reported
+ * as not assessable and is never counted as a match. This is a count, not a score.
+ */
+export const programmeFit = (p: FundingProgramme, project: OwnProject): ProgrammeFit => {
+  const listed = (
+    key: FitRow["key"],
+    label: string,
+    allowed: string[] | null,
+    value: string,
+    show: (v: string) => string,
+    requires?: string,
+  ): FitRow => {
+    const list = allowed ?? [];
+    return {
+      key,
+      label,
+      requires: list.length ? (requires ?? list.map(show).join(", ")) : NO_RESTRICTION,
+      projectIs: show(value),
+      result: !list.length || list.includes(value) ? "match" : "no_match",
+    };
+  };
+  const applicantAllowed = p.applicant_types ?? [];
+  const applicantLabel = (v: string) => APPLICANT_LABEL[v] || humanize(v);
+  const applicantType = project.applicantType ?? null;
+  const applicant = ((): FitRow => {
+    const base = {
+      key: "applicant" as const,
+      label: "Applicant type",
+      requires: applicantAllowed.length ? applicantAllowed.map(applicantLabel).join(", ") : NO_RESTRICTION,
+      projectIs: applicantType ? humanize(applicantType) : "Not held",
+    };
+    if (!applicantAllowed.length) return { ...base, result: "match" };
+    const checked = applicantCriterion(applicantAllowed, applicantType);
+    if (checked.state === "meets") return { ...base, result: "match" };
+    if (checked.state === "fails") return { ...base, result: "no_match" };
+    return { ...base, result: "not_assessable", note: checked.detail };
+  })();
+  const rows: FitRow[] = [
+    listed(
+      "country",
+      "Country",
+      p.country_codes,
+      project.country_code,
+      countryOf,
+      (p.country_codes ?? []).length ? geographyLabel(p) : undefined,
+    ),
+    listed("stage", "Stage", p.stages, project.lifecycle_stage, humanize),
+    listed("technology", "Technology", p.technologies, project.technology, humanize),
+    listed("project_type", "Project type", p.project_types, project.project_type, humanize),
+    applicant,
+  ];
+  return {
+    rows,
+    matched: rows.filter((r) => r.result === "match").length,
+    total: rows.length,
+    failed: rows.filter((r) => r.result === "no_match").length,
+  };
+};
+
+/** Nearest open call with a deadline still ahead, or null. */
+export const nearestOpenDeadline = (p: FundingEntry): string | null => {
+  const s = callState(p);
+  return s.kind === "open" ? s.call.deadline_at : null;
+};
