@@ -96,9 +96,9 @@ function SummaryTab({ project, grade, numericCapex, granted, asOf, projectId, as
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
       <div className="grid min-w-0 gap-4">
         <RecordCard>
-          <p className="whitespace-pre-line text-[14.5px] leading-[1.6]">{project.summary}</p>
+          {project.summary.trim() && <p className="whitespace-pre-line text-[14.5px] leading-[1.6]">{project.summary}</p>}
           {project.summaryExtended && project.summaryExtended.trim() !== project.summary.trim() && <p className="mt-3 whitespace-pre-line text-[13px] leading-[1.6] text-muted-foreground">{project.summaryExtended}</p>}
-          {reads.length > 0 && <Reads items={reads} className="mt-[17px] border-t border-border pt-[15px]" />}
+          {reads.length > 0 && <Reads items={reads} className={project.summary.trim() ? "mt-[17px] border-t border-border pt-[15px]" : ""} />}
           <Src><b>Developer-stated.</b> {granted ? `${asOfLine("Financial information", asOf)}.` : "Shown in bands until the developer accepts your request."}</Src>
         </RecordCard>
         {granted && (project.capitalStack?.length ?? 0) > 0 ? <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} /> :
