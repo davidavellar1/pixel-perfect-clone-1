@@ -7,7 +7,7 @@ import { emptyInvestorGrade, type InvestorGradeBundle } from "@/data/investorGra
 import OfftakeLadderBar from "@/components/project/OfftakeLadderBar";
 import TransactionTab from "@/components/project/TransactionTab";
 import ConstructionPackageSection from "@/components/project/ConstructionPackageSection";
-import { CasesSection, MarginSection } from "@/components/project/FinancialGradeSections";
+import { CasesSection, LiquiditySection, MarginSection } from "@/components/project/FinancialGradeSections";
 import ProjectDocuments from "@/components/project/ProjectDocuments";
 import ProjectQA from "@/components/project/ProjectQA";
 import { ProjectFieldValue } from "./ProjectFieldValue";
@@ -34,7 +34,7 @@ interface ProjectTabContentProps {
   onRequestDataRoom?: () => void;
   grade?: InvestorGradeBundle;
   asOf?: AsOfDates;
-  breakeven?: { dscr1x: number | null; irrZero: number | null };
+  breakeven?: { dscr1x: number | null; irrZero: number | null; dsraMonths?: number | null };
   isOwner?: boolean;
   userId?: string | null;
 }
@@ -246,7 +246,7 @@ function FinancialTab({
   granted: boolean;
   grade: InvestorGradeBundle;
   asOf?: string | null;
-  breakeven: { dscr1x: number | null; irrZero: number | null; contracted: number | null };
+  breakeven: { dscr1x: number | null; irrZero: number | null; contracted: number | null; dsraMonths?: number | null };
 }) {
   return (
     <div className="space-y-10">
@@ -291,6 +291,7 @@ function FinancialTab({
       )}
 
       <CasesSection cases={grade.cases} project={project} breakeven={breakeven} />
+      <LiquiditySection cases={grade.cases} project={project} dsraMonths={breakeven.dsraMonths ?? null} />
 
 
       {/* Revenue Model */}

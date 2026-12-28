@@ -9,7 +9,7 @@ export const RISK_OPTIONS = ["Demand / offtake", "Heat source availability", "Si
 export const OBJECTIVES = ["Climate change mitigation", "Climate change adaptation", "Water and marine resources", "Circular economy", "Pollution prevention and control", "Biodiversity and ecosystems"];
 export type SubmissionDocument = { version: string; stage: Stage | ""; answers: Record<string, string>; rows: Record<string, Record<string, string>[]>; askedFields: string[]; step: string };
 export const emptyDocument = (): SubmissionDocument => ({ version: "2026-11-stage-wizard-1", stage: "", answers: {}, rows: {}, askedFields: [], step: "basics" });
-export type FieldSpec = { key: string; label: string; section: string; stages?: readonly Stage[]; required?: boolean; type?: "text" | "number" | "date" | "textarea" | "select" | "multi"; options?: readonly (readonly [string,string])[]; max?: number; limit?: number; when?: (d: SubmissionDocument) => boolean };
+export type FieldSpec = { key: string; label: string; section: string; stages?: readonly Stage[]; required?: boolean; type?: "text" | "number" | "date" | "textarea" | "select" | "multi"; options?: readonly (readonly [string,string])[]; max?: number; limit?: number; integer?: boolean; unit?: string; help?: string; when?: (d: SubmissionDocument) => boolean };
 const afterConcept: Stage[] = ["feasibility", "development", "construction", "operational"];
 const late: Stage[] = ["development", "construction", "operational"];
 const design: Stage[] = ["feasibility", "development", "construction"];
@@ -58,6 +58,7 @@ export const FIELDS: FieldSpec[] = [
  {key:"instruments",label:"Instruments sought",section:"transaction",stages:late,required:true,type:"multi",options:options(INSTRUMENTS)},
  {key:"targetClose",label:"Target financial close quarter",section:"transaction",stages:["development","construction"],required:true},
  {key:"debtStatus",label:"Debt status",section:"financial",stages:["development","construction"],required:true,type:"select",options:options(["Not approached","Sounded","Term sheet held","Credit approved"])},
+ {key:"dsra_months",label:"Debt service reserve account",section:"financial",stages:late,type:"number",integer:true,max:32767,unit:"months of debt service",help:"The number of months of debt service the lender requires you to hold in reserve. Leave blank if the debt is not yet agreed."},
  {key:"baseIrr",label:"Target equity IRR at underwriting, percent (base case)",section:"financial",stages:late,required:true,type:"number"},
  {key:"cashYield",label:"Target cash yield percent (base case)",section:"financial",stages:late,required:true,type:"number"},
  {key:"returnBasis",label:"Returns basis (base case)",section:"financial",stages:late,required:true,type:"select",options:options(["measured","modelled","estimated"])},
@@ -98,6 +99,7 @@ export const documentSchema=z.object({version:z.string(),stage:z.union([z.enum(S
   if(f.required && !value.trim()) ctx.addIssue({code:"custom",path:["answers",f.key],message:"Required for this lifecycle stage."});
   if(f.limit && value.length>f.limit) ctx.addIssue({code:"custom",path:["answers",f.key],message:`Use at most ${f.limit} characters.`});
   if(value && f.type==="number" && (!Number.isFinite(Number(value)) || Number(value)<0 || (f.max!==undefined && Number(value)>f.max))) ctx.addIssue({code:"custom",path:["answers",f.key],message:f.max===undefined?"Enter a non-negative number.":`Enter a number from 0 to ${f.max}.`});
+  if(value && f.integer && Number.isFinite(Number(value)) && !Number.isInteger(Number(value))) ctx.addIssue({code:"custom",path:["answers",f.key],message:"Enter a whole number."});
   if(value && f.options && f.type!=="multi" && !f.options.some(o=>o[0]===value))ctx.addIssue({code:"custom",path:["answers",f.key],message:"Choose an available option."});
   if(value && f.type==="multi" && value.split(",").some(v=>!f.options?.some(o=>o[0]===v)))ctx.addIssue({code:"custom",path:["answers",f.key],message:"Choose an available instrument."});
  }

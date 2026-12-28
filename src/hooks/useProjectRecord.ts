@@ -45,7 +45,7 @@ function clean<T extends object>(input: T): Partial<T> {
 }
 
 export function useProjectRecord(projectId: string | undefined) {
-  const [result, setResult] = useState<{ id: string; overrides: Partial<ProjectDetail>; numericCapex: number | null; breakeven: { dscr1x: number | null; irrZero: number | null } } | null>(null);
+  const [result, setResult] = useState<{ id: string; overrides: Partial<ProjectDetail>; numericCapex: number | null; breakeven: { dscr1x: number | null; irrZero: number | null; dsraMonths: number | null } } | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -211,7 +211,7 @@ export function useProjectRecord(projectId: string | undefined) {
       }));
       if (operatingParameters.length) next.operatingParameters = operatingParameters;
 
-      setResult({ id: projectId, overrides: next, numericCapex: financial?.capex ?? null, breakeven: { dscr1x: financial?.dscr_1x_connections ?? null, irrZero: financial?.irr_zero_connections ?? null } });
+      setResult({ id: projectId, overrides: next, numericCapex: financial?.capex ?? null, breakeven: { dscr1x: financial?.dscr_1x_connections ?? null, irrZero: financial?.irr_zero_connections ?? null, dsraMonths: financial?.dsra_months ?? null } });
       setLoading(false);
     })();
 
@@ -220,5 +220,5 @@ export function useProjectRecord(projectId: string | undefined) {
     };
   }, [projectId]);
 
-  return { breakeven: result && result.id === projectId ? result.breakeven : { dscr1x: null, irrZero: null }, overrides: result && result.id === projectId ? result.overrides : {}, numericCapex: result && result.id === projectId ? result.numericCapex : null, loading };
+  return { breakeven: result && result.id === projectId ? result.breakeven : { dscr1x: null, irrZero: null, dsraMonths: null }, overrides: result && result.id === projectId ? result.overrides : {}, numericCapex: result && result.id === projectId ? result.numericCapex : null, loading };
 }

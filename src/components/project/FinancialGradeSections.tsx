@@ -2,6 +2,7 @@ import { AlertTriangle, Percent, TrendingUp } from "lucide-react";
 import { CASE_LABEL, CASE_ORDER, asOfLine, pct, type CaseRecord, type MarginRecord } from "@/data/investorGrade";
 import type { ProjectDetail } from "@/lib/blankProject";
 import { ProjectFieldValue } from "./ProjectFieldValue";
+import { liquidityValues } from "@/lib/liquidity";
 
 /** Margin cards. First section of the Financial tab. */
 export const MarginSection = ({ margin, project, asOf }: { margin: MarginRecord | null; project: ProjectDetail; asOf?: string | null }) => (
@@ -113,6 +114,30 @@ export const CasesSection = ({ cases, project, breakeven }: CasesProps) => {
         </p>
       </div>}
 
+    </div>
+  );
+};
+
+/** Liquidity: minimum cover from the base case row and the reserve account. Two values only. */
+export const LiquiditySection = ({ cases, project, dsraMonths }: { cases: CaseRecord[]; project: ProjectDetail; dsraMonths: number | null }) => {
+  const values = liquidityValues({
+    stage: project.stage,
+    askedFields: project.askedFields,
+    baseMinDscr: cases.find((row) => row.name === "base")?.min_dscr ?? null,
+    dsraMonths,
+  });
+  return (
+    <div className="rounded-xl border border-border bg-muted/50 p-5">
+      <h3 className="mb-3 font-semibold text-foreground">Liquidity</h3>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        {values.map((item) => (
+          <div key={item.label}>
+            <dt className="text-xs text-muted-foreground">{item.label}</dt>
+            <dd className={item.absent ? "mt-1 text-sm text-muted-foreground" : "mt-1 text-lg font-semibold text-foreground"}>{item.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-muted-foreground">Developer-stated. Minimum DSCR is the base case figure.</p>
     </div>
   );
 };
