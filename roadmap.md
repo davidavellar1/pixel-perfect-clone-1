@@ -185,4 +185,4 @@ Migration-history inspection also reports files 0020 to 0022 as unlisted and dat
 
 ## Project record port (28 Dec)
 - [x] Compare each record tab against the uploaded prototype screenshots (proto-record-*.png) and adjust layout.
-- [ ] Overview and Portfolio screenshots (proto-overview.png, proto-portfolio-*.png) were also uploaded: confirm with the user whether those pages should be adjusted too.
+- [x] Overview and Portfolio matched to proto-overview.png and proto-portfolio-*.png (layout only; sections without a data source are listed in the 28 Dec report).

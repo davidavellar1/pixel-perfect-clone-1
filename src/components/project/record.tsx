@@ -109,3 +109,16 @@ export function Legend({ parts }: { parts: Part[] }) {
     </li>)}
   </ul>;
 }
+
+/** Headline tile: small-caps label, one large figure, a caption beneath. */
+export function Tile({ label, value, caption, absent = false }: { label: string; value: ReactNode; caption?: ReactNode; absent?: boolean }) {
+  return <div className="min-w-0 rounded-xl border border-border bg-card px-[18px] pb-4 pt-[17px] shadow-card">
+    <p className="text-[10px] uppercase tracking-[.1em] text-muted-foreground">{label}</p>
+    <p className={cn("mt-2 break-words font-display", absent ? "text-[13px] text-muted-foreground" : "text-[26px] font-semibold leading-none tracking-[-.03em] tabular-nums text-foreground")}>{value}</p>
+    {caption && <p className="mt-2.5 text-[11.5px] leading-[1.45] text-muted-foreground">{caption}</p>}
+  </div>;
+}
+
+/** Shared table cell classes: 8px beneath the header rule, 9px rows, top-aligned, figures right-aligned. */
+export const TH = "pb-2 pr-3 text-left align-bottom text-[10.5px] font-semibold uppercase tracking-[.07em] text-muted-foreground";
+export const TD = "py-[9px] pr-3 align-top";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Banknote, Briefcase, Building2, Clock, HandCoins, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { AccessRequestRow } from "@/lib/access";
 import { gateCounts, overviewTiles, waitingOnYou, type GateCounts } from "@/lib/overview";
-import { cn } from "@/lib/utils";
+import { Absent, BarRow, Bars, Pill, RecordCard, Src, Tile } from "@/components/project/record";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { MIN_NEWS_RELEVANCE } from "@/lib/news/policy";
 import type { Tables } from "@/integrations/supabase/types";
@@ -19,23 +19,22 @@ type Name = { title: string; ref: string };
 type News = Pick<Tables<"news_item">, "id" | "title" | "title_en" | "url" | "published_at" | "publisher">;
 type Data = { listings: Listing[]; interests: Interest[]; offers: Offer[]; incoming: AccessRequestRow[]; outgoing: AccessRequestRow[]; teasers: Map<string, Name>; news: News[] };
 
-const TILE_ICONS: LucideIcon[] = [Briefcase, Building2, Banknote, HandCoins];
-const GATES: { key: keyof GateCounts; label: string; investor: string; developer: string }[] = [
-  { key: "qualification", label: "Qualification", investor: "Requests you sent. Sending one needs a completed mandate.", developer: "Requests received on your projects." },
-  { key: "acceptance", label: "Acceptance", investor: "Requests a developer accepted.", developer: "Requests you accepted." },
-  { key: "dataRoom", label: "Data room", investor: "Data rooms opened to you.", developer: "Data rooms you released." },
+const GATES: { key: keyof GateCounts; investor: string; developer: string }[] = [
+  { key: "qualification", investor: "You expressed interest", developer: "Expressed interest" },
+  { key: "acceptance", investor: "Developer accepted you", developer: "You accepted" },
+  { key: "dataRoom", investor: "Data room granted", developer: "You opened the data room" },
 ];
+const GATE_FILL = ["bg-foreground", "bg-primary", "bg-accent"];
 
+/** One side of the account: each gate as a bar measured against the first gate's count. */
 function GateColumn({ title, link, linkLabel, counts, side }: { title: string; link: string; linkLabel: string; counts: GateCounts; side: "investor" | "developer" }) {
-  return <div className="min-w-0 rounded-xl border border-border bg-card p-5">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 className="font-display text-base font-semibold">{title}</h3>
-      <Link to={link} className="text-[13px] font-medium text-primary hover:underline">{linkLabel}</Link>
+  const base = counts.qualification;
+  return <div className="min-w-0">
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-[9px]">
+      <h3 className="text-[12.5px] font-semibold text-muted-foreground">{title}</h3>
+      <Link to={link} className="text-[11.5px] font-semibold text-primary hover:underline">{linkLabel}</Link>
     </div>
-    <ol className="mt-4 divide-y divide-border">{GATES.map((gate, index) => <li key={gate.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
-      <div className="min-w-0"><p className="text-sm font-semibold text-foreground">{index + 1}. {gate.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{gate[side]}</p></div>
-      <p className="font-display text-2xl font-bold text-foreground">{counts[gate.key]}</p>
-    </li>)}</ol>
+    <Bars>{GATES.map((gate, index) => <BarRow key={gate.key} label={gate[side]} value={counts[gate.key]} share={base > 0 ? counts[gate.key] / base * 100 : null} fill={GATE_FILL[index] ?? "bg-primary"} />)}</Bars>
   </div>;
 }
 
@@ -84,51 +83,46 @@ export default function WorkspaceOverview() {
 
   const tiles = data ? overviewTiles(data) : [];
   const waiting = data ? waitingOnYou({ incoming: data.incoming, outgoing: data.outgoing, own: new Map(data.listings.map((listing) => [listing.id, { title: listing.title, ref: listing.public_ref }])), teasers: data.teasers }) : [];
-  return <div className="workspace-container space-y-8">
-    <header><h1 className="font-display text-3xl font-semibold">Overview</h1><p className="mt-2 text-sm text-muted-foreground">Where you stand as an investor and as a developer, and what is waiting on you.</p></header>
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return <div className="workspace-container grid gap-4">
+    <header className="mb-1">
+      <p className="font-display text-[10.5px] font-semibold uppercase tracking-[.16em] text-primary">{today}</p>
+      <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-[-.02em]">Where you stand, and what is waiting on you</h1>
+      <p className="mt-1.5 text-[13px] text-muted-foreground">Your position as an investor and as a developer, shown together.</p>
+    </header>
     {error && <p role="alert" className="text-sm text-destructive">Your activity could not be loaded. Please refresh before making a decision.</p>}
-    {!data ? (!error && <div role="status" aria-label="Loading your overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-lg" />)}</div>) : <>
-      <section aria-label="Your position" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile, index) => {
-        const Icon = TILE_ICONS[index] ?? Briefcase;
-        return <div key={tile.label} className="min-w-0 rounded-lg border border-border bg-card p-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-foreground"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tile.label}</p>
-          <p className={cn("mt-1 break-words font-display", tile.absent ? "text-base font-semibold text-muted-foreground" : "text-2xl font-bold text-foreground")}>{tile.value}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{tile.caption}</p>
-        </div>;
-      })}</section>
+    {!data ? (!error && <div role="status" aria-label="Loading your overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}</div>) : <>
+      <section aria-label="Your position" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <Tile key={tile.label} label={tile.label} value={tile.value} caption={tile.caption} absent={tile.absent} />)}</section>
 
-      <section aria-labelledby="waiting-on-you" className="rounded-xl border-2 border-primary bg-card p-5 shadow-card sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="waiting-on-you" className="font-display text-2xl font-semibold">Waiting on you</h2>
-          {waiting.length > 0 && <p className="text-sm text-muted-foreground">{waiting.length} {waiting.length === 1 ? "item" : "items"}</p>}
-        </div>
-        {!waiting.length ? <p className="mt-2 text-sm text-muted-foreground">Nothing is waiting on you.</p> : <ul className="mt-3 divide-y divide-border">{waiting.map((item) => <li key={item.id} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <RecordCard title="Waiting on you" pill={waiting.length > 0 ? <Pill tone="warn">{waiting.length} open</Pill> : undefined} bodyClassName="py-1">
+        {!waiting.length ? <p className="py-3"><Absent>Nothing is waiting on you.</Absent></p> : <ul>{waiting.map((item) => <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <div className="min-w-0">
-            <p className="truncate font-semibold text-foreground">{item.project}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">{item.ask}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{item.waited}</p>
+            <b className="block truncate text-[13.5px] font-semibold">{item.project}</b>
+            <span className="block text-xs text-muted-foreground">{item.ask}</span>
           </div>
-          <Button asChild><Link to={item.to}>{item.action}<ArrowRight className="h-4 w-4" /></Link></Button>
+          <Pill tone={item.days >= 5 ? "warn" : "plain"} className="col-start-1 row-start-2 justify-self-start sm:col-start-2 sm:row-start-1">{item.waited}</Pill>
+          <Button size="sm" asChild className="row-span-2 sm:row-span-1"><Link to={item.to}>{item.action}</Link></Button>
         </li>)}</ul>}
-      </section>
+        <Src className="mb-3 mt-1">The pill is the clock, not a score: how long each request has waited. Silence never accepts.</Src>
+      </RecordCard>
 
-      <section aria-labelledby="your-gates">
-        <h2 id="your-gates" className="font-display text-xl font-semibold">Your requests at each gate</h2>
-        <p className="mb-4 mt-1 text-sm text-muted-foreground">Your own counts, on both sides.</p>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <GateColumn title="As an investor" link="/app/investing" linkLabel="Open Investing" counts={gateCounts(data.outgoing)} side="investor" />
-          <GateColumn title="As a developer" link="/app/listing" linkLabel="Open Listing" counts={gateCounts(data.incoming)} side="developer" />
+      <RecordCard title="Both sides of your account" pill={<Pill>Your own counts</Pill>}>
+        <div className="grid gap-x-9 gap-y-6 lg:grid-cols-2">
+          <GateColumn title="As developer, requests on your listings" link="/app/listing" linkLabel="Open Listing" counts={gateCounts(data.incoming)} side="developer" />
+          <GateColumn title="As investor, your access across the market" link="/app/investing" linkLabel="Open Investing" counts={gateCounts(data.outgoing)} side="investor" />
         </div>
-      </section>
+        <Src className="mt-3.5"><b>Computed</b> from access requests. Each bar is measured against the requests sent on that side. The data room is a separate approval after acceptance.</Src>
+      </RecordCard>
 
-      {data.news.length > 0 && <section aria-labelledby="market-news">
-        <h2 id="market-news" className="mb-2 font-display text-lg font-semibold">News in your markets</h2>
-        <ul className="divide-y divide-border">{data.news.map((item) => <li key={item.id} className="py-2.5">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary underline">{item.title_en || item.title}</a>
-          <p className="mt-0.5 text-xs text-muted-foreground">{item.publisher} · {item.published_at.slice(0, 10)}</p>
+      {data.news.length > 0 && <RecordCard title="Market news" pill={<Button variant="outline" size="sm" asChild><Link to="/app/news">All news</Link></Button>} bodyClassName="py-1">
+        <ul>{data.news.map((item) => <li key={item.id} className="border-b border-border last:border-0">
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+            <span className="min-w-0"><b className="block text-[13.5px] font-semibold group-hover:text-primary">{item.title_en || item.title}</b><span className="block text-xs text-muted-foreground">{[item.publisher, new Date(item.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })].filter(Boolean).join(" \u00b7 ")}</span></span>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </a>
         </li>)}</ul>
-      </section>}
+        <Src className="mb-3 mt-1">Only items that touch a country of your listings or of projects you follow. Nothing here is a recommendation.</Src>
+      </RecordCard>}
     </>}
   </div>;
 }
