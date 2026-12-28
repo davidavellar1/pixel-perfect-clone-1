@@ -29,8 +29,10 @@ export default function StageWizard(){
 
  const [section,setSection]=useState('basics');const [loading,setLoading]=useState(Boolean(requestedId));const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [saveState,setSaveState]=useState('');
  const [project,setProject]=useState<Tables<'project'>|null>(null);const [fromStage,setFromStage]=useState<Stage|null>(null);const [promoting,setPromoting]=useState(false);
- const idRef=useRef<string|null>(null);const revision=useRef(0);const savingRef=useRef(false);const asked=useRef(new Map<string,Set<string>>());
- const visible=fieldsForDocument(document);const delta=fromStage?promotionFields(document,fromStage):visible;const shown=promoting?delta:visible;
+ const idRef=useRef<string|null>(null);const revision=useRef(0);const savingRef=useRef(false);const asked=useRef(new Map<string,Set<string>>());const blankAtLoad=useRef(new Set<string>());
+ const visible=fieldsForDocument(document);const promoKeys=new Set(fromStage?promotionFields(document,fromStage).map(f=>f.key):[]);
+ // A promotion also shows any required question left blank in the loaded listing, so a question added after the listing was published can still be answered.
+ const delta=fromStage?visible.filter(f=>promoKeys.has(f.key)||(f.required&&blankAtLoad.current.has(f.key))):visible;const shown=promoting?delta:visible;
  const sections=SECTIONS.filter(([key])=>key==='review'||shown.some(f=>f.section===key)||(!promoting&&key==='technical')||(key==='funding'&&!promoting)||(key==='financial'&&promoting&&document.stage==='development'));
  const currentSection=sections.some(([key])=>key===section)?section:sections[0]?.[0]??'basics';
  useEffect(()=>{if(!requestedId||requestedId===idRef.current)return;let cancelled=false;setLoading(true);void(async()=>{
@@ -50,7 +52,7 @@ export default function StageWizard(){
    if(cancelled)return;idRef.current=p.id;revision.current=p.submission_revision;setProject(p);
    const original=p.lifecycle_stage as Stage;setFromStage(original);
    if(requestedPromotion&&requestedPromotion===nextStage(original)){d={...d,stage:requestedPromotion as Stage};setPromoting(true);setSection(promotionFields(d,original)[0]?.section??'review');}else setSection(search.get('section')||d.step||'basics');
-   form.reset(d);asked.current.set(d.stage,new Set(d.askedFields));
+   blankAtLoad.current=new Set(FIELDS.filter(f=>!d.answers[f.key]?.trim()).map(f=>f.key));form.reset(d);asked.current.set(d.stage,new Set(d.askedFields));
   }catch(e){if(!cancelled)setError(e instanceof Error?e.message:'Could not load this listing.');}finally{if(!cancelled)setLoading(false);}
  })();return()=>{cancelled=true;};},[requestedId,requestedPromotion,user?.id,form]);
  useEffect(()=>{if(!document.stage)return;const keys=asked.current.get(document.stage)??new Set<string>();for(const f of shown.filter(f=>f.section===currentSection))keys.add(askedKeyOf(f));
