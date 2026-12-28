@@ -10,13 +10,15 @@ import { gateCounts, overviewTiles, waitingOnYou, type GateCounts } from "@/lib/
 import { Absent, BarRow, Bars, Pill, RecordCard, Src, Tile } from "@/components/project/record";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { MIN_NEWS_RELEVANCE } from "@/lib/news/policy";
+import { CATEGORY_LABEL } from "@/lib/news/format";
+import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Listing = Pick<Tables<"project">, "id" | "title" | "country_code" | "public_ref" | "visibility" | "lifecycle_stage" | "asked_fields">;
 type Interest = Pick<Tables<"project_interest">, "project_id" | "stage" | "indicated_commitment">;
 type Offer = Pick<Tables<"project_transaction">, "project_id" | "equity_sought">;
 type Name = { title: string; ref: string };
-type News = Pick<Tables<"news_item">, "id" | "title" | "title_en" | "url" | "published_at" | "publisher">;
+type News = Pick<Tables<"news_item">, "id" | "title" | "title_en" | "url" | "published_at" | "publisher" | "category">;
 type Data = { listings: Listing[]; interests: Interest[]; offers: Offer[]; incoming: AccessRequestRow[]; outgoing: AccessRequestRow[]; teasers: Map<string, Name>; news: News[] };
 
 const GATES: { key: keyof GateCounts; investor: string; developer: string }[] = [
@@ -25,16 +27,19 @@ const GATES: { key: keyof GateCounts; investor: string; developer: string }[] = 
   { key: "dataRoom", investor: "Data room granted", developer: "You opened the data room" },
 ];
 const GATE_FILL = ["bg-foreground", "bg-primary", "bg-accent"];
+const NEWS_TAG: Partial<Record<News["category"], string>> = { funding: "bg-warning-soft text-warning-foreground", policy: "bg-success-soft text-success" };
 
 /** One side of the account: each gate as a bar measured against the first gate's count. */
-function GateColumn({ title, link, linkLabel, counts, side }: { title: string; link: string; linkLabel: string; counts: GateCounts; side: "investor" | "developer" }) {
+function GateColumn({ title, swatch, link, linkLabel, counts, side, note }: { title: string; swatch: string; link: string; linkLabel: string; counts: GateCounts; side: "investor" | "developer"; note: string }) {
   const base = counts.qualification;
   return <div className="min-w-0">
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-[9px]">
-      <h3 className="text-[12.5px] font-semibold text-muted-foreground">{title}</h3>
-      <Link to={link} className="text-[11.5px] font-semibold text-primary hover:underline">{linkLabel}</Link>
+    <div className="mb-[13px] flex items-center gap-2 border-b border-border pb-[11px]">
+      <span aria-hidden="true" className={cn("h-[9px] w-[9px] flex-none rounded-sm", swatch)} />
+      <h3 className="min-w-0 flex-1 text-[11.5px] font-semibold text-muted-foreground">{title}</h3>
+      <Link to={link} className="shrink-0 text-[11.5px] font-semibold text-primary hover:underline">{linkLabel}</Link>
     </div>
-    <Bars>{GATES.map((gate, index) => <BarRow key={gate.key} label={gate[side]} value={counts[gate.key]} share={base > 0 ? counts[gate.key] / base * 100 : null} fill={GATE_FILL[index] ?? "bg-primary"} />)}</Bars>
+    <Bars tight>{GATES.map((gate, index) => <BarRow key={gate.key} label={gate[side]} value={counts[gate.key]} share={base > 0 ? counts[gate.key] / base * 100 : null} fill={GATE_FILL[index] ?? "bg-primary"} />)}</Bars>
+    <Src>{note}</Src>
   </div>;
 }
 
@@ -69,7 +74,7 @@ export default function WorkspaceOverview() {
         for (const result of [incoming, offers, teasers]) if (result.error) throw result.error;
         // News in the member's markets: the countries of their own listings and of the projects they follow.
         const countries = [...new Set([...listings.map((listing) => listing.country_code.trim()), ...(teasers.data ?? []).flatMap((row) => row.country_code ? [row.country_code.trim()] : [])])];
-        const news = countries.length ? await supabase.from("news_item").select("id,title,title_en,url,published_at,publisher").eq("hidden", false).gte("relevance", MIN_NEWS_RELEVANCE).overlaps("country_codes", countries).order("published_at", { ascending: false }).limit(3) : { data: [], error: null };
+        const news = countries.length ? await supabase.from("news_item").select("id,title,title_en,url,published_at,publisher,category").eq("hidden", false).gte("relevance", MIN_NEWS_RELEVANCE).overlaps("country_codes", countries).order("published_at", { ascending: false }).limit(3) : { data: [], error: null };
         if (!active) return;
         // Requests the member sent are named by the anonymised teaser title only.
         const names = new Map<string, Name>();
@@ -83,46 +88,48 @@ export default function WorkspaceOverview() {
 
   const tiles = data ? overviewTiles(data) : [];
   const waiting = data ? waitingOnYou({ incoming: data.incoming, outgoing: data.outgoing, own: new Map(data.listings.map((listing) => [listing.id, { title: listing.title, ref: listing.public_ref }])), teasers: data.teasers }) : [];
+  const longest = Math.max(0, ...waiting.map((item) => item.days));
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  return <div className="workspace-container grid gap-4">
-    <header className="mb-1">
+  return <div className="workspace-container">
+    <header className="mb-5">
       <p className="font-display text-[10.5px] font-semibold uppercase tracking-[.16em] text-primary">{today}</p>
-      <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-[-.02em]">Where you stand, and what is waiting on you</h1>
-      <p className="mt-1.5 text-[13px] text-muted-foreground">Your position as an investor and as a developer, shown together.</p>
+      <h1 className="mt-1.5 text-balance font-display text-2xl font-bold tracking-[-.025em]">Where you stand, and what is waiting on you</h1>
+      <p className="mt-[5px] max-w-[70ch] text-[13.5px] text-muted-foreground">You can act on both sides here. This page is the only one that shows them together.</p>
     </header>
-    {error && <p role="alert" className="text-sm text-destructive">Your activity could not be loaded. Please refresh before making a decision.</p>}
-    {!data ? (!error && <div role="status" aria-label="Loading your overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}</div>) : <>
-      <section aria-label="Your position" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <Tile key={tile.label} label={tile.label} value={tile.value} caption={tile.caption} absent={tile.absent} />)}</section>
+    {error && <p role="alert" className="mb-4 text-sm text-destructive">Your activity could not be loaded. Please refresh before making a decision.</p>}
+    {!data ? (!error && <div role="status" aria-label="Loading your overview" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px] w-full rounded-xl" />)}</div>) : <div className="grid gap-4">
+      <section aria-label="Your position" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">{tiles.map((tile) => <Tile key={tile.label} label={tile.label} value={tile.value} caption={tile.caption} absent={tile.absent} />)}</section>
 
-      <RecordCard title="Waiting on you" pill={waiting.length > 0 ? <Pill tone="warn">{waiting.length} open</Pill> : undefined} bodyClassName="py-1">
-        {!waiting.length ? <p className="py-3"><Absent>Nothing is waiting on you.</Absent></p> : <ul>{waiting.map((item) => <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border py-3 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <RecordCard title="Waiting on you" pill={waiting.length > 0 ? <Pill tone="warn">{waiting.length} open</Pill> : undefined} bodyClassName="px-4 pb-4 pt-2">
+        {!waiting.length ? <p className="py-[11px]"><Absent>Nothing is waiting on you.</Absent></p> : <ul>{waiting.map((item) => <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 border-b border-border py-[11px] last:border-0 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <div className="min-w-0">
-            <b className="block truncate text-[13.5px] font-semibold">{item.project}</b>
-            <span className="block text-xs text-muted-foreground">{item.ask}</span>
+            <b className="block break-words text-[12.5px] font-semibold">{item.project}</b>
+            <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{item.ask}</span>
+            <span aria-hidden="true" className="mt-[7px] block h-[3px] overflow-hidden rounded-sm bg-border"><span className={cn("block h-full rounded-sm", item.days >= 5 ? "bg-warning" : "bg-accent")} style={{ width: `${longest > 0 ? item.days / longest * 100 : 0}%` }} /></span>
           </div>
-          <Pill tone={item.days >= 5 ? "warn" : "plain"} className="col-start-1 row-start-2 justify-self-start sm:col-start-2 sm:row-start-1">{item.waited}</Pill>
-          <Button size="sm" asChild className="row-span-2 sm:row-span-1"><Link to={item.to}>{item.action}</Link></Button>
+          <span title={item.waited} className={cn("whitespace-nowrap rounded-md border px-2 py-[3px] font-display text-xs tabular-nums", item.days >= 5 ? "border-warning-border bg-warning-soft text-warning-foreground" : "border-border bg-muted text-muted-foreground")}><span className="sr-only">{item.waited}</span><span aria-hidden="true">{item.days} d</span></span>
+          <Button size="sm" asChild className="col-span-2 justify-self-start sm:col-span-1 sm:justify-self-end"><Link to={item.to}>{item.action}</Link></Button>
         </li>)}</ul>}
-        <Src className="mb-3 mt-1">The pill is the clock, not a score: how long each request has waited. Silence never accepts.</Src>
+        <Src><b>The bar is the clock, not a score.</b> It fills toward the longest any of these has waited, in working days. Silence never accepts.</Src>
       </RecordCard>
 
-      <RecordCard title="Both sides of your account" pill={<Pill>Your own counts</Pill>}>
-        <div className="grid gap-x-9 gap-y-6 lg:grid-cols-2">
-          <GateColumn title="As developer, requests on your listings" link="/app/listing" linkLabel="Open Listing" counts={gateCounts(data.incoming)} side="developer" />
-          <GateColumn title="As investor, your access across the market" link="/app/investing" linkLabel="Open Investing" counts={gateCounts(data.outgoing)} side="investor" />
+      <RecordCard title="Both sides of your account" pill={<Pill>All requests to date</Pill>}>
+        <div className="grid gap-7 lg:grid-cols-2">
+          <GateColumn title="As developer, requests on your listings" swatch="bg-foreground" link="/app/listing" linkLabel="Open Listing" counts={gateCounts(data.incoming)} side="developer" note="Computed from access requests on your listings. Acceptance and the data room are two separate decisions, and both are yours." />
+          <GateColumn title="As investor, your access across the market" swatch="bg-primary" link="/app/investing" linkLabel="Open Investing" counts={gateCounts(data.outgoing)} side="investor" note="Computed from the access requests you sent. Each bar is measured against that count. The data room is a separate approval after acceptance." />
         </div>
-        <Src className="mt-3.5"><b>Computed</b> from access requests. Each bar is measured against the requests sent on that side. The data room is a separate approval after acceptance.</Src>
       </RecordCard>
 
-      {data.news.length > 0 && <RecordCard title="Market news" pill={<Button variant="outline" size="sm" asChild><Link to="/app/news">All news</Link></Button>} bodyClassName="py-1">
+      {data.news.length > 0 && <RecordCard title="Market news" pill={<Button variant="outline" size="sm" asChild><Link to="/app/news">All news</Link></Button>} bodyClassName="px-4 pb-4 pt-2">
         <ul>{data.news.map((item) => <li key={item.id} className="border-b border-border last:border-0">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
-            <span className="min-w-0"><b className="block text-[13.5px] font-semibold group-hover:text-primary">{item.title_en || item.title}</b><span className="block text-xs text-muted-foreground">{[item.publisher, new Date(item.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })].filter(Boolean).join(" \u00b7 ")}</span></span>
-            <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-[13px] py-[11px] transition-[padding] duration-150 hover:pl-[5px]">
+            <span className={cn("min-w-[58px] flex-none rounded-[5px] px-[7px] py-[3px] text-center text-[9px] font-semibold uppercase leading-[1.5] tracking-[.07em]", NEWS_TAG[item.category] ?? "bg-primary/10 text-primary")}>{CATEGORY_LABEL[item.category]}</span>
+            <span className="min-w-0 flex-1"><b className="block text-[12.5px] font-semibold leading-[1.4] group-hover:text-primary">{item.title_en || item.title}</b><span className="mt-[3px] block text-[11px] text-muted-foreground">{[item.publisher, new Date(item.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })].filter(Boolean).join(" \u00b7 ")}</span></span>
+            <ArrowRight className="h-3.5 w-3.5 flex-none text-muted-foreground" aria-hidden="true" />
           </a>
         </li>)}</ul>
-        <Src className="mb-3 mt-1">Only items that touch a country of your listings or of projects you follow. Nothing here is a recommendation.</Src>
+        <Src>Only items that touch a country of your listings or of projects you follow. Nothing here is a recommendation.</Src>
       </RecordCard>}
-    </>}
+    </div>}
   </div>;
 }

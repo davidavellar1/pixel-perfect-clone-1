@@ -110,12 +110,12 @@ export function Legend({ parts }: { parts: Part[] }) {
   </ul>;
 }
 
-/** Headline tile: small-caps label, one large figure, a caption beneath. */
+/** Headline tile: small-caps label, one large figure, a caption beneath. Padding 15px by 16px, as the cards. */
 export function Tile({ label, value, caption, absent = false }: { label: string; value: ReactNode; caption?: ReactNode; absent?: boolean }) {
-  return <div className="min-w-0 rounded-xl border border-border bg-card px-[18px] pb-4 pt-[17px] shadow-card">
-    <p className="text-[10px] uppercase tracking-[.1em] text-muted-foreground">{label}</p>
-    <p className={cn("mt-2 break-words font-display", absent ? "text-[13px] text-muted-foreground" : "text-[26px] font-semibold leading-none tracking-[-.03em] tabular-nums text-foreground")}>{value}</p>
-    {caption && <p className="mt-2.5 text-[11.5px] leading-[1.45] text-muted-foreground">{caption}</p>}
+  return <div className="min-w-0 rounded-xl border border-border bg-card px-4 py-[15px]">
+    <p className="text-[10px] uppercase leading-[1.5] tracking-[.07em] text-muted-foreground">{label}</p>
+    <p className={cn("mb-0.5 mt-[7px] break-words font-display", absent ? "text-[13px] leading-[27px] text-muted-foreground" : "text-[27px] font-semibold leading-none tracking-[-.03em] tabular-nums text-foreground")}>{value}</p>
+    {caption && <p className="mt-[9px] text-[11px] leading-[1.45] text-muted-foreground">{caption}</p>}
   </div>;
 }
 

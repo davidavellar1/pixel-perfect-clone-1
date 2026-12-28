@@ -71,3 +71,22 @@ export function bundleTotals(projects: ProjectListing[], carbon: ReadonlyMap<str
 export function prospects(projects: ProjectListing[], holdingIds: ReadonlySet<string>) {
   return projects.filter(p => !holdingIds.has(p.id) && (p.watchlisted || ['pending', 'granted', 'granted_full'].includes(p.accessState)));
 }
+
+/**
+ * Capacity attributable to the member: stake (indicated commitment over developer-stated capex)
+ * times developer-stated capacity, summed over the positions that carry all three inputs.
+ */
+export function attributableCapacity(rows: readonly { commitment: number | null; capex: number | null; capacityMw: number | null }[]) {
+  const parts = rows.flatMap(row => row.commitment !== null && row.commitment > 0 && row.capex !== null && row.capex > 0 && row.capacityMw !== null && row.capacityMw > 0 ? [row.capacityMw * row.commitment / row.capex] : []);
+  return { mw: parts.reduce((n, v) => n + v, 0), count: parts.length, total: rows.length };
+}
+
+/** Earliest and latest stated target-close quarter in a selection, ordered by year then quarter. */
+export function closeWindow(quarters: readonly (string | null | undefined)[]) {
+  const stated = quarters.flatMap(value => {
+    const year = value?.match(/(\d{4})/)?.[1]; const quarter = value?.match(/Q([1-4])/i)?.[1];
+    return value && year && quarter ? [{ label: value.trim(), order: Number(year) * 4 + Number(quarter) }] : [];
+  }).sort((a, b) => a.order - b.order);
+  const first = stated[0]; const last = stated[stated.length - 1];
+  return first && last ? { from: first.label, to: last.label, count: stated.length } : null;
+}
