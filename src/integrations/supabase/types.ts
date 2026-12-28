@@ -1243,6 +1243,7 @@ export type Database = {
           created_at: string
           cumulation: string | null
           id: string
+          institution_id: string | null
           instrument_types: string[]
           key_conditions: string[]
           language: string
@@ -1279,6 +1280,7 @@ export type Database = {
           created_at?: string
           cumulation?: string | null
           id?: string
+          institution_id?: string | null
           instrument_types: string[]
           key_conditions?: string[]
           language?: string
@@ -1314,6 +1316,7 @@ export type Database = {
           created_at?: string
           cumulation?: string | null
           id?: string
+          institution_id?: string | null
           instrument_types?: string[]
           key_conditions?: string[]
           language?: string
@@ -1336,6 +1339,54 @@ export type Database = {
           technologies?: string[]
           updated_at?: string
           verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funding_programme_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institution"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      institution: {
+        Row: {
+          country_code: string | null
+          created_at: string
+          description: string | null
+          id: string
+          kind: Database["public"]["Enums"]["institution_kind"]
+          name: string
+          short_name: string | null
+          slug: string
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country_code?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["institution_kind"]
+          name: string
+          short_name?: string | null
+          slug: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["institution_kind"]
+          name?: string
+          short_name?: string | null
+          slug?: string
+          updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
@@ -3296,6 +3347,13 @@ export type Database = {
         | "other"
       document_access: "public" | "gated"
       enterprise_size: "sme" | "large" | "not_applicable"
+      institution_kind:
+        | "eu_body"
+        | "multilateral"
+        | "promotional_bank"
+        | "national_fund"
+        | "ministry"
+        | "regional_body"
       instrument_sought: "equity"
       investment_range:
         | "under_1m"
@@ -3577,6 +3635,14 @@ export const Constants = {
       ],
       document_access: ["public", "gated"],
       enterprise_size: ["sme", "large", "not_applicable"],
+      institution_kind: [
+        "eu_body",
+        "multilateral",
+        "promotional_bank",
+        "national_fund",
+        "ministry",
+        "regional_body",
+      ],
       instrument_sought: ["equity"],
       investment_range: [
         "under_1m",

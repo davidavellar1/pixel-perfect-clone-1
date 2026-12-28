@@ -6,7 +6,8 @@ import type { Enums, Tables } from "@/integrations/supabase/types";
 
 export type FundingProgramme = Tables<"funding_programme">;
 export type FundingCall = Tables<"funding_call">;
-export type FundingEntry = FundingProgramme & { funding_call: FundingCall[] };
+export type Institution = Tables<"institution">;
+export type FundingEntry = FundingProgramme & { funding_call: FundingCall[]; institution: Institution | null };
 export type OwnProject = Pick<
   Tables<"project">,
   "id" | "public_ref" | "title" | "country_code" | "lifecycle_stage" | "technology" | "project_type"
@@ -288,7 +289,7 @@ export const useFundingCatalogue = () => {
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("funding_programme").select("*, funding_call(*)");
+    const { data, error } = await supabase.from("funding_programme").select("*, funding_call(*), institution(*)");
     if (error) console.error("Funding catalogue query failed", error);
     setEntries(((data || []) as FundingEntry[]).filter((p) => !isHidden(p)));
     setLoading(false);

@@ -24,6 +24,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import FundingInstitutions from "@/components/platform/FundingInstitutions";
 import { cn } from "@/lib/utils";
 import {
   APPLICANT_LABEL,
@@ -41,6 +43,7 @@ import {
   type FitResult,
   type FitRow,
   type FundingEntry,
+  type Institution,
   type OwnProject,
   type ProgrammeFit,
 } from "@/lib/funding";
@@ -303,6 +306,13 @@ const PublicFunding = () => {
   const [mode, setMode] = useState("all");
   const [groupBy, setGroupBy] = useState<GroupBy>("institution");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [tab, setTab] = useState("institutions");
+  const [institution, setInstitution] = useState<Institution | null>(null);
+  const showInstitution = (selected: Institution) => {
+    setInstitution(selected);
+    setFitChoice(false);
+    setTab("programmes");
+  };
 
   const entries = useMemo(() => catalogue.filter(isLive), [catalogue]);
   const project = projects.find((p) => p.id === projectId) ?? projects[0] ?? null;
@@ -335,6 +345,7 @@ const PublicFunding = () => {
     () =>
       entries
         .filter((e) => {
+          if (institution && e.institution_id !== institution.id) return false;
           if (fitOnly && fitById.get(e.id)?.failed !== 0) return false;
           if (country !== "all" && !e.country_codes.includes(country)) return false;
           if (instrument !== "all" && !e.instrument_types.includes(instrument)) return false;
@@ -346,7 +357,7 @@ const PublicFunding = () => {
             (fitById.get(b.id)?.matched ?? 0) - (fitById.get(a.id)?.matched ?? 0) ||
             programmeName(a).localeCompare(programmeName(b)),
         ),
-    [entries, fitOnly, fitById, country, instrument, mode],
+    [entries, institution, fitOnly, fitById, country, instrument, mode],
   );
 
   const groups = useMemo(() => {
@@ -364,6 +375,7 @@ const PublicFunding = () => {
   const notStarted = coverage.filter((row) => row.status === "not_started");
   const reset = () => {
     setFitChoice(false);
+    setInstitution(null);
     setCountry("all");
     setInstrument("all");
     setMode("all");
@@ -401,6 +413,25 @@ const PublicFunding = () => {
         </div>
       </section>
 
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="institutions">Institutions</TabsTrigger>
+          <TabsTrigger value="programmes">Programmes</TabsTrigger>
+        </TabsList>
+        <TabsContent value="institutions" className="mt-6">
+          {loading ? (
+            <Skeleton className="h-[170px] rounded-lg" />
+          ) : entries.length ? (
+            <FundingInstitutions entries={entries} onSelect={showInstitution} />
+          ) : (
+            <div className="rounded-lg border border-dashed border-border bg-card py-16 text-center">
+              <p className="font-display font-semibold text-foreground">
+                The funding catalogue is being built - check back soon.
+              </p>
+            </div>
+          )}
+        </TabsContent>
+        <TabsContent value="programmes" className="mt-6 space-y-6">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card p-4">
           {project && (
@@ -489,6 +520,14 @@ const PublicFunding = () => {
             </ToggleGroup>
           </div>
         </div>
+        {institution && (
+          <p className="text-sm text-foreground" data-testid="institution-filter">
+            Showing programmes awarded by {institution.name}.{" "}
+            <Button variant="link" className="h-auto p-0" onClick={() => setInstitution(null)}>
+              Show all institutions
+            </Button>
+          </p>
+        )}
         {!loading && entries.length > 0 && (
           <p className="text-sm text-foreground" data-testid="funding-count">
             {project
@@ -564,6 +603,9 @@ const PublicFunding = () => {
           </Button>
         </div>
       )}
+
+        </TabsContent>
+      </Tabs>
 
       {contact && (
         <ContactRequestDialog

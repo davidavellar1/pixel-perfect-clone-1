@@ -414,6 +414,13 @@
       "when": 1798480997912,
       "tag": "0058_guard_dsra_months_and_store_base_min_dscr",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798481647402,
+      "tag": "0059_funding_institution_layer",
+      "breakpoints": true
     }
   ]
 }
