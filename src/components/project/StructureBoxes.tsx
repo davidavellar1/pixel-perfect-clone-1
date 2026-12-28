@@ -29,7 +29,7 @@ export function structureBoxValues(document: SubmissionDocument | null | undefin
 export default function StructureBoxes({ document, stage }: { document: SubmissionDocument | null | undefined; stage: string }) {
   const boxes = structureBoxValues(document, stage);
   return <section>
-    <h2 className="mb-3 font-display text-2xl font-semibold">Structure at a glance</h2>
+    <h2 className="mb-3 font-display text-2xl font-semibold">The shape of the deal</h2>
     <p className="mb-5 text-xs text-muted-foreground">Developer-stated answers. A negative answer is shown as an answer.</p>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{boxes.map((box) => <div key={box.key} className={cn("rounded-md border border-border p-4", box.muted ? "bg-muted/40" : "bg-card")}>
       <box.icon className={cn("h-5 w-5", box.muted ? "text-muted-foreground" : "text-primary")} aria-hidden="true" />

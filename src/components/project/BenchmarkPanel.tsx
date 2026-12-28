@@ -20,7 +20,7 @@ export default function BenchmarkPanel({ document }: { document: SubmissionDocum
     return () => { active = false; };
   }, [cls]);
   const shown = BENCHMARK_METRICS.filter(({ metric }) => metrics[metric] !== null);
-  if (!shown.length) return null;
+  if (!shown.length) return <p className="text-sm text-muted-foreground">{absenceCopy({ kind: "absence", reason: "not_provided" }, "")}: no developer-stated figure that the library benchmarks is recorded on this project.</p>;
   return <section>
     <h2 className="mb-1 font-display text-2xl font-semibold">Benchmarks</h2>
     <p className="mb-4 text-xs text-muted-foreground">{cls ? `Compared within ${cls} networks, the class set by the stated supply temperature.` : "No supply temperature is stated, so no generation class and no benchmark applies."} Project figures are developer-stated; benchmarks come from the DHC Market library.</p>

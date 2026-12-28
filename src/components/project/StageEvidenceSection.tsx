@@ -6,7 +6,7 @@ const OWN_BLOCK=new Set(['dsra_months','min_dscr','payment_model','network_mean_
 const sections:Record<string,string[]>={'Summary':['risks'],'Technical':['technical','construction','actuals'],'Financial':['financial'],'Sustainability':['sustainability'],'Structure':['access']};
 export function StageEvidenceSection({document,tab}:{document:SubmissionDocument|null;tab:string}) {
  if(!document)return null;
- const fields=fieldsForDocument(document).filter(f=>sections[tab]?.includes(f.section)&&!OWN_BLOCK.has(f.key)&&document.answers[f.key]?.trim());
+ const fields=fieldsForDocument(document).filter(f=>sections[tab]?.includes(f.section)&&!OWN_BLOCK.has(f.key)&&!f.key.startsWith('dnsh')&&document.answers[f.key]?.trim());
  const date=document.answers['asOf'];
  const rows=tab==='Technical'?document.rows['actuals']??[]:[];
  return <div className="space-y-6">{fields.length>0&&<section><h2 className="mb-3 font-display text-2xl font-semibold">{tab==='Summary'?'Named risks and exposed assumption':tab==='Sustainability'?'Developer-stated environmental position':'Developer-stated project information'}</h2><p className="mb-4 text-xs text-muted-foreground">Developer-stated{date?`, as of ${date}`:''}.</p><dl className="divide-y divide-border">{fields.map(f=><div key={f.key} className="grid gap-2 py-3 sm:grid-cols-2"><dt className="text-sm text-muted-foreground">{f.label}</dt><dd className="break-words text-sm font-medium">{document.answers[f.key]}</dd></div>)}</dl></section>}

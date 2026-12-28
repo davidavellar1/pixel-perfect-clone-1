@@ -21,6 +21,8 @@ import ProjectTimeline from "./ProjectTimeline";
 import CapitalStack from "./CapitalStack";
 import ProjectPublicFunding from "./ProjectPublicFunding";
 import ResponseRecord from "./ResponseRecord";
+import { CountryComparison, LockInSection } from "./LockInSection";
+import DnshSection from "./DnshSection";
 
 export type DataRoomStatus = "none" | "pending" | "approved";
 
@@ -164,9 +166,7 @@ function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade:
         )}
       </div>
 
-      <BenchmarkPanel document={project.submission} />
-
-      {/* Operating Parameters: developer-stated values; benchmarks come only from the sourced library above. */}
+      {/* Operating Parameters: developer-stated values; benchmarks come only from the sourced library, shown on the Financial tab. */}
       {project.operatingParameters && project.operatingParameters.length > 0 && (
         <div>
           <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Operating parameters</h2>
@@ -197,6 +197,12 @@ function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade:
 }
 
 /* ─── Financial ─── */
+function FinancialGroup({ title, note }: { title: string; note: string }) {
+  return <header className="border-b border-border pb-3">
+    <h2 className="font-display text-xl font-semibold text-primary">{title}</h2>
+    <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+  </header>;
+}
 function FinancialTab({
   project,
   grade,
@@ -214,13 +220,13 @@ function FinancialTab({
 }) {
   return (
     <div className="space-y-10">
-      <MarginSection margin={grade.margin} project={project} asOf={asOf} />
+      <FinancialGroup title="Where the money comes from, and where it goes" note="Sources of capital against capex, the margin, and what is left for returns and debt service in each case." />
       {granted && <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} />}
-
+      <MarginSection margin={grade.margin} project={project} asOf={asOf} />
       <CasesSection cases={grade.cases} project={project} breakeven={breakeven} />
       <LiquiditySection cases={grade.cases} project={project} dsraMonths={breakeven.dsraMonths ?? null} />
 
-
+      <FinancialGroup title="Revenue, and who sets it" note="Revenue streams, the payment model and what it means for who carries demand risk, and the risks the developer names." />
       {/* Revenue Model */}
       {project.revenueStreams && project.revenueStreams.length > 0 && (
         <div>
@@ -251,6 +257,8 @@ function FinancialTab({
         </div>
       )}
 
+      <PaymentModelRow project={project} asOf={asOf} />
+
       {/* Risk Summary */}
       {project.risks && project.risks.length > 0 && (
         <div>
@@ -267,6 +275,9 @@ function FinancialTab({
           </div>
         </div>
       )}
+
+      <FinancialGroup title="Against comparable projects" note="Project figures beside library benchmarks for networks of the same generation class, set by the stated supply temperature. The library does not record lifecycle stage, so benchmarks are not split by stage; this project is at the stage shown in its header." />
+      <BenchmarkPanel document={project.submission} />
     </div>
   );
 }
@@ -278,6 +289,7 @@ function StructureMarketTab({ project, grade, asOf }: { project: ProjectDetail; 
   return <div className="space-y-10">
     <StructureBoxes document={project.submission} stage={project.submission?.stage || project.stage} />
     <PaymentModelRow project={project} asOf={asOf} />
+    <LockInSection project={project} asOf={asOf} />
     {owners.length > 0 && <section>
       <h2 className="mb-3 font-display text-2xl font-semibold">Ownership structure - {project.title}</h2>
       <p className="mb-5 text-xs text-muted-foreground">Developer-stated.{date ? ` ${asOfLine("Ownership", date)}.` : ""}</p>
@@ -287,6 +299,7 @@ function StructureMarketTab({ project, grade, asOf }: { project: ProjectDetail; 
       <div className="grid gap-3 sm:grid-cols-2">{owners.map((owner) => <div key={owner.name} className="rounded-md border border-border bg-card p-4"><p className="font-semibold">{owner.name}</p><p className="text-sm text-muted-foreground">{owner.share}%</p></div>)}</div>
     </section>}
     {/^[A-Za-z]{2}$/.test(project.country.trim()) && <CountryProfilePanel code={project.country} linkToCountry />}
+    <CountryComparison country={project.country} />
   </div>;
 }
 
@@ -343,6 +356,8 @@ function SustainabilityTab({ project, asOf }: { project: ProjectDetail; asOf?: s
       )}
       <CarbonCharts document={project.submission} country={project.country} />
       {project.euTaxonomy && <section><h2 className="mb-3 font-display text-2xl font-semibold">EU Taxonomy activity 4.15 - district heating and cooling distribution</h2></section>}
+
+      <DnshSection project={project} />
 
       {/* Energy Mix */}
       {project.energyMix && project.energyMix.length > 0 && (
