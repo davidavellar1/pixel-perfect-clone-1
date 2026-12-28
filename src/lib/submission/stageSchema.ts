@@ -15,6 +15,9 @@ const late: Stage[] = ["development", "construction", "operational"];
 const design: Stage[] = ["feasibility", "development", "construction"];
 const options = (items: readonly string[]) => items.map(value => [value, value] as const);
 const yesNo = [["yes","Yes"],["no","No"]] as const;
+export const PAYMENT_MODEL_OPTIONS = [["availability","Availability"],["user_driven","User-driven"],["direct_user","Direct-user"]] as const;
+/** Asset and pipe condition applies to an existing network only, never to a greenfield project. */
+const notGreenfield = (d: SubmissionDocument) => d.answers["projectType"] !== "greenfield";
 export const FIELDS: FieldSpec[] = [
  { key:"title",label:"Project title",section:"basics",required:true },
  { key:"country",label:"Country",section:"basics",required:true,type:"select",options:COUNTRY_OPTIONS },
@@ -36,12 +39,16 @@ export const FIELDS: FieldSpec[] = [
  { key:"site",label:"Site control status",section:"technical",stages:["concept","feasibility","development"],required:true,type:"select",options:options(["Identified only","Under negotiation","Option or agreement held","Owned"]),when:d=>d.answers["projectType"]!=="modernisation" },
  { key:"existingLoad",label:"Existing served load MW",section:"technical",type:"number",when:d=>d.answers["projectType"]==="modernisation" },
  ...[{key:"networkLength",label:"Existing network length km"},{key:"existingHeat",label:"Annual heat delivered GWh"},{key:"existingSupply",label:"Existing supply temperature C"},{key:"existingReturn",label:"Existing return temperature C"},{key:"existingLoss",label:"Existing network loss percent",max:100},{key:"households",label:"Connected dwellings"}].map(f=>({...f,section:"technical",type:"number" as const,when:(d:SubmissionDocument)=>d.answers["projectType"]==="modernisation"})),
+ {key:"network_mean_age_years",label:"Weighted mean age of the network",section:"technical",type:"number",integer:true,max:200,unit:"years",help:"The mean age of the existing network, weighted by pipe length.",when:notGreenfield},
+ {key:"predominant_pipe_type",label:"Predominant pipe type",section:"technical",limit:120,when:notGreenfield},
+ {key:"condition_survey",label:"Condition survey",section:"technical",limit:300,help:"The survey method, its date and who carried it out.",when:notGreenfield},
  {key:"studyComplete",label:"Feasibility study complete",section:"technical",stages:["feasibility","development"],required:true,type:"select",options:yesNo},
  {key:"studyAuthor",label:"Feasibility study author type",section:"technical",stages:["feasibility","development"],required:true,type:"select",options:options(["Internal team","Independent engineering firm","University / research body","Other"])},
  {key:"studyDate",label:"Feasibility study date",section:"technical",stages:["feasibility","development"],required:true,type:"date"},
  ...[{key:"designSupply",label:"Design supply temperature C"},{key:"designReturn",label:"Design return temperature C"},{key:"designHeat",label:"Design annual heat output GWh"},{key:"designLoad",label:"Design load MW"}].map(f=>({...f,section:"technical",type:"number" as const,stages:design,required:true})),
  {key:"revenueModel",label:"Revenue model",section:"financial",stages:afterConcept,required:true,type:"textarea",limit:500},
  {key:"regulated",label:"Is the price regulated or capped?",section:"financial",stages:afterConcept,required:true,type:"select",options:yesNo},
+ {key:"payment_model",label:"Payment model",section:"financial",stages:afterConcept,required:true,type:"select",options:PAYMENT_MODEL_OPTIONS,help:"Who pays, and therefore who carries demand risk. Availability: a counterparty pays for capacity being available. User-driven: payment follows measured consumption. Direct-user: end customers pay the operator directly."},
  {key:"grantSplit",label:"Indicative grant share percent",section:"financial",stages:["feasibility"],required:true,type:"number",max:100},
  {key:"debtSplit",label:"Indicative debt share percent",section:"financial",stages:["feasibility"],required:true,type:"number",max:100},
  {key:"equitySplit",label:"Indicative equity share percent",section:"financial",stages:["feasibility"],required:true,type:"number",max:100},

@@ -4,6 +4,11 @@ import type { SubmissionDocument } from "@/lib/submission/stageSchema";
 export interface ProjectDetail {
   submission?: SubmissionDocument | null;
   askedFields?: string[] | null;
+  projectType?: string;
+  paymentModel?: string | null;
+  networkMeanAgeYears?: number | null;
+  predominantPipeType?: string | null;
+  conditionSurvey?: string | null;
   publicRef: string;
   badge: string;
   title: string;
@@ -68,6 +73,11 @@ export function blankProjectDetail(row: Tables<"project">): ProjectDetail {
   return {
     submission: parseDocument(row.submission_published),
     askedFields: row.asked_fields,
+    projectType: row.project_type,
+    paymentModel: row.payment_model,
+    networkMeanAgeYears: row.network_mean_age_years,
+    predominantPipeType: row.predominant_pipe_type,
+    conditionSurvey: row.condition_survey,
     publicRef: row.public_ref,
     title: row.title,
     badge: readable(row.project_type),

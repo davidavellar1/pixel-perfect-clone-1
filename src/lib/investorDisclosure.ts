@@ -5,7 +5,7 @@ const dateKeys=new Set(['studyDate','studyExpected','dnshDate','progressDate','c
 export function investorPreview(document:SubmissionDocument,banded=false):SubmissionDocument {
  const answers:Record<string,string>={};
  for(const f of FIELDS){const value=document.answers[f.key];if(!value)continue;
-  if(f.type==='select'&&f.options?.some(([option])=>value===option)&&f.key!=='notifyUsers')answers[f.key]=value;
+  if(f.type==='select'&&f.options?.some(([option])=>value===option)&&f.key!=='notifyUsers'&&f.key!=='payment_model')answers[f.key]=value;
   else if(numericKeys.has(f.key)&&!banded&&/^\d+(\.\d+)?$/.test(value))answers[f.key]=value;
   else if(dateKeys.has(f.key)&&/^\d{4}-\d{2}-\d{2}$/.test(value))answers[f.key]=value;
  }

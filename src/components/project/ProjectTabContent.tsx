@@ -12,6 +12,7 @@ import ProjectDocuments from "@/components/project/ProjectDocuments";
 import ProjectQA from "@/components/project/ProjectQA";
 import { ProjectFieldValue } from "./ProjectFieldValue";
 import StructureBoxes from "./StructureBoxes";
+import { AssetConditionCard, PaymentModelRow } from "./PaymentAndCondition";
 import CarbonCharts from "./CarbonCharts";
 import BenchmarkPanel from "./BenchmarkPanel";
 import CountryProfilePanel from "@/components/country/CountryProfilePanel";
@@ -146,6 +147,7 @@ function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade:
   return (
     <div className="space-y-10">
       <ConstructionPackageSection construction={grade.construction} project={project} asOf={asOf} />
+      <AssetConditionCard project={project} asOf={asOf} />
       {/* Technology & Heat Source */}
       <div>
         <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Technology & heat source</h2>
@@ -350,6 +352,7 @@ function StructureMarketTab({ project, grade, asOf }: { project: ProjectDetail; 
   const date = grade.transaction?.as_of ?? asOf;
   return <div className="space-y-10">
     <StructureBoxes document={project.submission} stage={project.submission?.stage || project.stage} />
+    <PaymentModelRow project={project} asOf={asOf} />
     {owners.length > 0 && <section>
       <h2 className="mb-3 font-display text-2xl font-semibold">Ownership structure - {project.title}</h2>
       <p className="mb-5 text-xs text-muted-foreground">Developer-stated.{date ? ` ${asOfLine("Ownership", date)}.` : ""}</p>

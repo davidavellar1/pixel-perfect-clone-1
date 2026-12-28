@@ -37,7 +37,7 @@ export const teaserProjectDetail = (row: ProjectTeaser) => {
       latitude: null, longitude: null, network_length_km: null, households_served: null,
       summary: null, description: null, timeline_start: null, timeline_end: null,
       financial_as_of: null, technical_as_of: null, regulatory_as_of: null,
-      asked_fields: null, form_version: null, public_cofinancing_status: null,
+      asked_fields: null, form_version: null, payment_model: null, network_mean_age_years: null, predominant_pipe_type: null, condition_survey: null, public_cofinancing_status: null,
       submission_draft: null, submission_published: null, submission_revision: 0, band_until_acceptance:false, disclosure_preview_consent_at:null, disclosure_preview_fingerprint:null,
       created_at: row.created_at ?? "", updated_at: row.created_at ?? "",
     }),

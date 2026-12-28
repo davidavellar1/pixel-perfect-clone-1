@@ -2156,6 +2156,7 @@ export type Database = {
           band_until_acceptance: boolean
           capacity_mw: number | null
           city: string
+          condition_survey: string | null
           country_code: string
           created_at: string
           description: string | null
@@ -2173,6 +2174,9 @@ export type Database = {
           lifecycle_stage: Database["public"]["Enums"]["lifecycle_stage"]
           longitude: number | null
           network_length_km: number | null
+          network_mean_age_years: number | null
+          payment_model: Database["public"]["Enums"]["payment_model"] | null
+          predominant_pipe_type: string | null
           project_type: Database["public"]["Enums"]["project_type"]
           public_cofinancing_status: string | null
           public_ref: string
@@ -2197,6 +2201,7 @@ export type Database = {
           band_until_acceptance?: boolean
           capacity_mw?: number | null
           city: string
+          condition_survey?: string | null
           country_code: string
           created_at?: string
           description?: string | null
@@ -2214,6 +2219,9 @@ export type Database = {
           lifecycle_stage: Database["public"]["Enums"]["lifecycle_stage"]
           longitude?: number | null
           network_length_km?: number | null
+          network_mean_age_years?: number | null
+          payment_model?: Database["public"]["Enums"]["payment_model"] | null
+          predominant_pipe_type?: string | null
           project_type: Database["public"]["Enums"]["project_type"]
           public_cofinancing_status?: string | null
           public_ref?: string
@@ -2237,6 +2245,7 @@ export type Database = {
           band_until_acceptance?: boolean
           capacity_mw?: number | null
           city?: string
+          condition_survey?: string | null
           country_code?: string
           created_at?: string
           description?: string | null
@@ -2254,6 +2263,9 @@ export type Database = {
           lifecycle_stage?: Database["public"]["Enums"]["lifecycle_stage"]
           longitude?: number | null
           network_length_km?: number | null
+          network_mean_age_years?: number | null
+          payment_model?: Database["public"]["Enums"]["payment_model"] | null
+          predominant_pipe_type?: string | null
           project_type?: Database["public"]["Enums"]["project_type"]
           public_cofinancing_status?: string | null
           public_ref?: string
@@ -3407,6 +3419,7 @@ export type Database = {
         | "contracted"
         | "signed_connection_agreement"
         | "in_negotiation"
+      payment_model: "availability" | "user_driven" | "direct_user"
       process_type: "bilateral" | "competitive"
       project_stage:
         | "concept"
@@ -3702,6 +3715,7 @@ export const Constants = {
         "signed_connection_agreement",
         "in_negotiation",
       ],
+      payment_model: ["availability", "user_driven", "direct_user"],
       process_type: ["bilateral", "competitive"],
       project_stage: [
         "concept",
