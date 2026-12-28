@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { groupInstitutions, institutionRows, institutionScope, institutionSummary } from "./fundingInstitutions";
+import { bareDomain, groupInstitutions, hasSourceAndLink, institutionCountry, institutionRows, institutionScope, institutionSummary, sourcedShare } from "./fundingInstitutions";
 import { isLive, type FundingEntry, type Institution } from "./funding";
 
 const inst = (id: string, extra: Partial<Institution>): Institution =>
@@ -37,10 +37,32 @@ it("groups follow the fixed order, merge EU and multilateral, and count their ow
 });
 it("the four counts come from the data", () => {
   const { rows } = institutionRows(live);
-  assert.deepEqual(institutionSummary(live, rows), { institutions: 5, memberStates: 4, programmes: 8, withWebsite: 2 });
+  assert.deepEqual(institutionSummary(live, rows), { institutions: 5, memberStates: 4, programmes: 8, withWebsite: 2, sourcedAndLinked: 0 });
 });
 it("country shows code and name, or the scope word where there is no single country", () => {
   assert.equal(institutionScope(bafa), "DE Germany");
   assert.equal(institutionScope(cinea), "EU-wide");
   assert.equal(institutionScope(eib), "Multilateral");
+});
+it("the source-and-link share is derived and never rounded up to 100", () => {
+  assert.equal(hasSourceAndLink({ institution: null, country_codes: [], official_url: "https://a.eu", source_urls: ["https://a.eu/doc"] }), true);
+  assert.equal(hasSourceAndLink({ institution: null, country_codes: [], official_url: "https://a.eu", source_urls: [] }), false);
+  assert.equal(hasSourceAndLink({ institution: null, country_codes: [], official_url: " ", source_urls: ["https://a.eu/doc"] }), false);
+  assert.equal(sourcedShare(22, 39), 56);
+  assert.equal(sourcedShare(199, 200), 99);
+  assert.equal(sourcedShare(39, 39), 100);
+  assert.equal(sourcedShare(0, 0), null);
+});
+it("the country badge is the code, EU for an EU body, with the scope taken from its programmes", () => {
+  const { rows } = institutionRows(live);
+  const of = (id: string) => institutionCountry(rows.find((row) => row.institution.id === id)!);
+  assert.deepEqual(of("BAFA"), { code: "DE", name: "Germany" });
+  assert.deepEqual(of("CINEA"), { code: "EU", name: "2 member states" });
+  assert.deepEqual(of("EIB"), { code: "INT", name: "3 member states" });
+});
+it("the official page link text is the bare domain", () => {
+  assert.equal(bareDomain("https://www.eib.org"), "eib.org");
+  assert.equal(bareDomain("https://cinea.ec.europa.eu/programmes"), "cinea.ec.europa.eu");
+  assert.equal(bareDomain("not a url"), null);
+  assert.equal(bareDomain(null), null);
 });

@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import FundingInstitutions from "@/components/platform/FundingInstitutions";
+import FundingInstitutions, { FundingSummaryTiles } from "@/components/platform/FundingInstitutions";
 import { cn } from "@/lib/utils";
 import {
   APPLICANT_LABEL,
@@ -412,6 +412,8 @@ const PublicFunding = () => {
           </p>
         </div>
       </section>
+
+      {!loading && entries.length > 0 && <FundingSummaryTiles entries={entries} />}
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
