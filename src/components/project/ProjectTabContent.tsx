@@ -168,7 +168,7 @@ function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade:
 
 /* --- Financial --- */
 function Dimension({ pill, figure, label, children }: { pill: ReactNode; figure: { text: string; absent: boolean }; label: string; children: ReactNode }) {
-  return <section className="min-w-0 rounded-xl border border-border bg-card p-4">
+  return <section className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-card">
     <div className="mb-[11px] flex gap-1.5">{pill}</div>
     {figure.absent ? <Absent>{figure.text}</Absent> : <b className="block font-display text-[29px] font-semibold leading-none tracking-[-.035em] tabular-nums">{figure.text}</b>}
     <span className="mt-[5px] block text-[11px] text-muted-foreground">{label}</span>

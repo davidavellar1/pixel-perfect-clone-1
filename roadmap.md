@@ -182,3 +182,7 @@ Migration-history inspection also reports files 0020 to 0022 as unlisted and dat
 - [x] Omit absent review values and distinguish gated data from absent data
 - [x] Move mandate review to Express interest only
 - [x] Verify notices in rolled-back transactions, owner workspace in browser, simulated locked tabs, tests and hygiene
+
+## Project record port (28 Dec)
+- [x] Compare each record tab against the uploaded prototype screenshots (proto-record-*.png) and adjust layout.
+- [ ] Overview and Portfolio screenshots (proto-overview.png, proto-portfolio-*.png) were also uploaded: confirm with the user whether those pages should be adjusted too.
