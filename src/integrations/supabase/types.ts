@@ -848,10 +848,14 @@ export type Database = {
       }
       developer_profiles: {
         Row: {
+          applicant_body_type:
+            | Database["public"]["Enums"]["applicant_body_type"]
+            | null
           company_name: string | null
           countries_of_operation: string[] | null
           created_at: string
           developer_type: Database["public"]["Enums"]["developer_type"] | null
+          enterprise_size: Database["public"]["Enums"]["enterprise_size"] | null
           full_name: string
           id: string
           organization_id: string | null
@@ -862,10 +866,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          applicant_body_type?:
+            | Database["public"]["Enums"]["applicant_body_type"]
+            | null
           company_name?: string | null
           countries_of_operation?: string[] | null
           created_at?: string
           developer_type?: Database["public"]["Enums"]["developer_type"] | null
+          enterprise_size?:
+            | Database["public"]["Enums"]["enterprise_size"]
+            | null
           full_name: string
           id?: string
           organization_id?: string | null
@@ -875,10 +885,16 @@ export type Database = {
           user_id: string
         }
         Update: {
+          applicant_body_type?:
+            | Database["public"]["Enums"]["applicant_body_type"]
+            | null
           company_name?: string | null
           countries_of_operation?: string[] | null
           created_at?: string
           developer_type?: Database["public"]["Enums"]["developer_type"] | null
+          enterprise_size?:
+            | Database["public"]["Enums"]["enterprise_size"]
+            | null
           full_name?: string
           id?: string
           organization_id?: string | null
@@ -3244,6 +3260,13 @@ export type Database = {
         | "lapsed"
       advisor_category: "financial" | "legal" | "technical"
       app_role: "admin" | "developer" | "investor" | "advisor"
+      applicant_body_type:
+        | "municipality"
+        | "municipal_utility"
+        | "public_body"
+        | "private_developer"
+        | "cooperative"
+        | "financial_intermediary"
       capital_source:
         | "fund_with_dry_powder"
         | "balance_sheet"
@@ -3272,6 +3295,7 @@ export type Database = {
         | "esco"
         | "other"
       document_access: "public" | "gated"
+      enterprise_size: "sme" | "large" | "not_applicable"
       instrument_sought: "equity"
       investment_range:
         | "under_1m"
@@ -3509,6 +3533,14 @@ export const Constants = {
       ],
       advisor_category: ["financial", "legal", "technical"],
       app_role: ["admin", "developer", "investor", "advisor"],
+      applicant_body_type: [
+        "municipality",
+        "municipal_utility",
+        "public_body",
+        "private_developer",
+        "cooperative",
+        "financial_intermediary",
+      ],
       capital_source: [
         "fund_with_dry_powder",
         "balance_sheet",
@@ -3544,6 +3576,7 @@ export const Constants = {
         "other",
       ],
       document_access: ["public", "gated"],
+      enterprise_size: ["sme", "large", "not_applicable"],
       instrument_sought: ["equity"],
       investment_range: [
         "under_1m",

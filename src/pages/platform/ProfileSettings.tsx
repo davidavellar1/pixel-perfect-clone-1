@@ -19,13 +19,14 @@ import { Chips, EnumSelect, Field } from "@/components/settings/SettingsFields";
 import { avatarError, COUNTRIES, DEVELOPER_TYPES, developerSchema, INVESTOR_TYPES, investorSchema, legalDocument, passwordSchema, profileSchema, REGIONS, STAGES, TECHNOLOGIES, TICKETS } from "@/lib/profileSettings";
 import { cn } from "@/lib/utils";
 import type { User } from "@supabase/supabase-js";
+import { APPLICANT_BODY_LABEL, ENTERPRISE_SIZE_LABEL } from "@/lib/funding";
 import { CAPITAL_SOURCES, CONSTRUCTION_RISK, DECISION_PROCESSES } from "@/lib/access";
 
 const emptyPersonal = { first_name: "", last_name: "", job_title: "", phone: "", linkedin_url: "", bio: "" };
 import { MATCHED_INSTRUMENTS, FINANCING_CAPABILITIES } from "@/lib/instruments";
 
 const emptyInvestor = { matched_instruments:[],financing_capabilities:[],earliest_stage:null, company_name: "", investor_type: null, ticket_band: null, construction_risk_appetite: null, capital_source: null, decision_process: null, regions_of_interest: [], technologies_of_interest: [] } as import("zod").z.infer<typeof investorSchema>;
-const emptyDeveloper = { company_name: "", position: "", developer_type: null, project_stages: [], countries_of_operation: [] } as import("zod").z.infer<typeof developerSchema>;
+const emptyDeveloper = { company_name: "", position: "", developer_type: null, applicant_body_type: null, enterprise_size: null, project_stages: [], countries_of_operation: [] } as import("zod").z.infer<typeof developerSchema>;
 const message = (err: unknown) => err instanceof Error ? err.message : (err as { message?: string })?.message ?? "Your changes weren't saved. Please try again.";
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const listOptions = (values: string[]) => Object.fromEntries(values.map(v => [v, v]));
@@ -77,7 +78,7 @@ export default function ProfileSettings() {
     const fallbackName = String(user?.user_metadata?.full_name ?? "").trim().split(/\s+/);
     const p = data.personal ? Object.fromEntries(Object.keys(emptyPersonal).map(key => [key, data.personal?.[key as keyof typeof emptyPersonal] ?? ""])) as typeof emptyPersonal : { ...emptyPersonal, first_name: fallbackName[0] ?? "", last_name: fallbackName.slice(1).join(" ") };
     const i = data.investor ? {matched_instruments:data.investor.matched_instruments as (keyof typeof MATCHED_INSTRUMENTS)[],financing_capabilities:data.investor.financing_capabilities as (keyof typeof FINANCING_CAPABILITIES)[],earliest_stage:data.investor.earliest_stage, company_name: data.investor.company_name ?? "", investor_type: data.investor.investor_type, ticket_band: data.investor.ticket_band, construction_risk_appetite: data.investor.construction_risk_appetite, capital_source: data.investor.capital_source, decision_process: data.investor.decision_process, regions_of_interest: data.investor.regions_of_interest ?? [], technologies_of_interest: data.investor.technologies_of_interest } : emptyInvestor;
-    const d = data.developer ? { company_name: data.developer.company_name ?? "", position: data.developer.position ?? "", developer_type: data.developer.developer_type, project_stages: (data.developer.project_stages ?? []).filter((s): s is keyof typeof STAGES => Object.hasOwn(STAGES, s)), countries_of_operation: data.developer.countries_of_operation ?? [] } : emptyDeveloper;
+    const d = data.developer ? { company_name: data.developer.company_name ?? "", position: data.developer.position ?? "", developer_type: data.developer.developer_type, applicant_body_type: data.developer.applicant_body_type, enterprise_size: data.developer.enterprise_size, project_stages: (data.developer.project_stages ?? []).filter((s): s is keyof typeof STAGES => Object.hasOwn(STAGES, s)), countries_of_operation: data.developer.countries_of_operation ?? [] } : emptyDeveloper;
     setPersonal(p); setInvestor(i); setDeveloper(d); setBaseline({ personal: p, investor: i, developer: d });
   }, [loading]);
   useEffect(() => {
@@ -204,6 +205,8 @@ export default function ProfileSettings() {
           <Field id="developer-company" label="Company name" error={errors.company_name}><Input id="developer-company" maxLength={200} value={developer.company_name} onChange={e => setDeveloper(d => ({ ...d, company_name: e.target.value }))} className="h-11" aria-invalid={!!errors.company_name} aria-describedby={errors.company_name ? 'developer-company-error' : undefined} /></Field>
           <Field id="position" label="Position" error={errors.position}><Input id="position" maxLength={160} value={developer.position} onChange={e => setDeveloper(d => ({ ...d, position: e.target.value }))} className="h-11" {...aria('position')} /></Field>
           <EnumSelect id="developer-type" label="Developer type" error={errors.developer_type ? "Choose a developer type or leave it blank." : undefined} value={developer.developer_type} options={DEVELOPER_TYPES} onChange={v => setDeveloper(d => ({ ...d, developer_type: v }))} />
+          <EnumSelect id="applicant-body-type" label="Applicant body type" value={developer.applicant_body_type} options={APPLICANT_BODY_LABEL} onChange={v => setDeveloper(d => ({ ...d, applicant_body_type: v }))} />
+          <EnumSelect id="enterprise-size" label="Enterprise size" hint="SME means fewer than 250 staff and turnover at or below EUR 50 million, on the EU definition. Self-declared; we do not verify it." value={developer.enterprise_size} options={ENTERPRISE_SIZE_LABEL} onChange={v => setDeveloper(d => ({ ...d, enterprise_size: v }))} />
           <Chips id="stages" label="Project stages" options={STAGES} value={developer.project_stages} onChange={v => setDeveloper(d => ({ ...d, project_stages: v }))} />
           <Chips id="countries" label="Countries of operation" options={listOptions([...new Set([...COUNTRIES, ...developer.countries_of_operation])])} value={developer.countries_of_operation} onChange={v => setDeveloper(d => ({ ...d, countries_of_operation: v }))} />
           {saveButton('developer', developerDirty)}

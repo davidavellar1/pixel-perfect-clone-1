@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Enums, Tables } from "@/integrations/supabase/types";
 
-import { applicantCriterion } from "@/lib/fundingCriteria";
 
 export type FundingProgramme = Tables<"funding_programme">;
 export type FundingCall = Tables<"funding_call">;
@@ -11,7 +10,10 @@ export type FundingEntry = FundingProgramme & { funding_call: FundingCall[] };
 export type OwnProject = Pick<
   Tables<"project">,
   "id" | "public_ref" | "title" | "country_code" | "lifecycle_stage" | "technology" | "project_type"
-> & { applicantType?: string | null };
+> & {
+  applicantBodyType?: Enums<"applicant_body_type"> | null;
+  enterpriseSize?: Enums<"enterprise_size"> | null;
+};
 
 export const EU27 = [
   "AT",
@@ -265,7 +267,16 @@ export const fitCriteria = (p: FundingProgramme, project: OwnProject): Criterion
     check("Stage", p.stages, project.lifecycle_stage, humanize),
     check("Technology", p.technologies, project.technology, humanize),
     check("Project type", p.project_types, project.project_type, humanize),
-    applicantCriterion(p.applicant_types,project.applicantType),
+    (() => {
+      const a = applicantFit(p.applicant_types, project.applicantBodyType, project.enterpriseSize);
+      const state = a.result === "match" ? "meets" : a.result === "no_match" ? "fails" : "open";
+      const detail =
+        a.note ??
+        (a.requires === NO_RESTRICTION
+          ? "The programme publishes no restriction."
+          : `${a.projectIs} against the published list (${a.requires}).`);
+      return { label: "Applicant type", state, detail } as CriterionResult;
+    })(),
   ];
 };
 
@@ -302,7 +313,7 @@ export const useOwnProjects = () => {
       }
       const { data: profile } = await supabase
         .from("developer_profiles")
-        .select("id,developer_type")
+        .select("id,applicant_body_type,enterprise_size")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!profile) {
@@ -318,7 +329,11 @@ export const useOwnProjects = () => {
         .eq("developer_id", profile.id)
         .order("created_at", { ascending: false });
       if (!cancelled) {
-        setProjects((data || []).map(row=>({...row,applicantType:profile.developer_type})));
+        setProjects((data || []).map((row) => ({
+            ...row,
+            applicantBodyType: profile.applicant_body_type,
+            enterpriseSize: profile.enterprise_size,
+          })));
         setLoading(false);
       }
     })();
@@ -345,6 +360,85 @@ export type FitRow = {
 export type ProgrammeFit = { rows: FitRow[]; matched: number; total: number; failed: number };
 
 const NO_RESTRICTION = "No restriction";
+
+/** Programme applicant values that describe enterprise size; every other value is a body type. */
+const SIZE_VALUES = ["sme", "large_company"];
+/** The developer's recorded size as the programme vocabulary writes it. Not applicable has none. */
+const SIZE_AS_PROGRAMME: Record<string, string | null> = {
+  sme: "sme",
+  large: "large_company",
+  not_applicable: null,
+};
+export const APPLICANT_BODY_LABEL: Record<Enums<"applicant_body_type">, string> = {
+  municipality: "Municipality",
+  municipal_utility: "Municipal utility",
+  public_body: "Public body",
+  private_developer: "Private developer",
+  cooperative: "Cooperative",
+  financial_intermediary: "Financial intermediary",
+};
+export const ENTERPRISE_SIZE_LABEL: Record<Enums<"enterprise_size">, string> = {
+  sme: "SME",
+  large: "Large",
+  not_applicable: "Not applicable",
+};
+
+/**
+ * Applicant criterion. Body type and enterprise size are separate recorded facts on the
+ * developer profile. A programme that lists body types is decided on the body type; a
+ * programme that lists only sizes is decided on the size. Nothing is inferred from one
+ * field about the other, and an unrecorded value is never treated as a match or a failure.
+ */
+export const applicantFit = (
+  allowed: string[] | null,
+  body: Enums<"applicant_body_type"> | null | undefined,
+  size: Enums<"enterprise_size"> | null | undefined,
+): Pick<FitRow, "requires" | "projectIs" | "result" | "note"> => {
+  const list = allowed ?? [];
+  const sizes = list.filter((v) => SIZE_VALUES.includes(v));
+  const bodies = list.filter((v) => !SIZE_VALUES.includes(v));
+  const label = (v: string) => APPLICANT_LABEL[v] || humanize(v);
+  const recorded = [
+    body ? `Body: ${APPLICANT_BODY_LABEL[body]}` : null,
+    size ? `Size: ${ENTERPRISE_SIZE_LABEL[size]}` : null,
+  ].filter(Boolean);
+  const base = {
+    requires: list.length ? list.map(label).join(", ") : NO_RESTRICTION,
+    projectIs: recorded.length ? recorded.join(". ") : "Not recorded",
+  };
+  if (!list.length) return { ...base, result: "match" };
+  if (!body && !size)
+    return {
+      ...base,
+      result: "not_assessable",
+      note: "Applicant body type and enterprise size are not recorded on your developer profile.",
+    };
+  if (!bodies.length) {
+    if (!size)
+      return {
+        ...base,
+        result: "not_assessable",
+        note: "The programme lists enterprise size only, and no size is recorded on your developer profile.",
+      };
+    const mapped = SIZE_AS_PROGRAMME[size] ?? null;
+    return {
+      ...base,
+      result: mapped && sizes.includes(mapped) ? "match" : "no_match",
+      note: "Decided on enterprise size: the programme lists size only. Size is self-declared.",
+    };
+  }
+  if (!body)
+    return {
+      ...base,
+      result: "not_assessable",
+      note: "The programme lists applicant body types, and none is recorded on your developer profile.",
+    };
+  return {
+    ...base,
+    result: bodies.includes(body) ? "match" : "no_match",
+    ...(sizes.length ? { note: "Decided on body type. Enterprise size was not the deciding half." } : {}),
+  };
+};
 const countryOf = (code: string) => COUNTRY_NAMES[code] || code;
 
 /**
@@ -370,22 +464,11 @@ export const programmeFit = (p: FundingProgramme, project: OwnProject): Programm
       result: !list.length || list.includes(value) ? "match" : "no_match",
     };
   };
-  const applicantAllowed = p.applicant_types ?? [];
-  const applicantLabel = (v: string) => APPLICANT_LABEL[v] || humanize(v);
-  const applicantType = project.applicantType ?? null;
-  const applicant = ((): FitRow => {
-    const base = {
-      key: "applicant" as const,
-      label: "Applicant type",
-      requires: applicantAllowed.length ? applicantAllowed.map(applicantLabel).join(", ") : NO_RESTRICTION,
-      projectIs: applicantType ? humanize(applicantType) : "Not held",
-    };
-    if (!applicantAllowed.length) return { ...base, result: "match" };
-    const checked = applicantCriterion(applicantAllowed, applicantType);
-    if (checked.state === "meets") return { ...base, result: "match" };
-    if (checked.state === "fails") return { ...base, result: "no_match" };
-    return { ...base, result: "not_assessable", note: checked.detail };
-  })();
+  const applicant: FitRow = {
+    key: "applicant",
+    label: "Applicant type",
+    ...applicantFit(p.applicant_types, project.applicantBodyType, project.enterpriseSize),
+  };
   const rows: FitRow[] = [
     listed(
       "country",
