@@ -35,7 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { key: "notifications", label: "Notifications", to: "/app/notifications", icon: Bell, badge: "notifications" },
   ] },
   { label: "Tools", items: [
-    { key: "bundle-builder", label: "Portfolio view", to: "/app/bundle-builder", icon: Boxes },
+    { key: "bundle-builder", label: "Portfolio", to: "/app/bundle-builder", icon: Boxes },
   ] },
   { label: "Support", items: [
     { key: "support", label: "Support", to: "/app/support", icon: HelpCircle },

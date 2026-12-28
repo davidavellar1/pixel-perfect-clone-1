@@ -51,3 +51,15 @@ export function annualCarbon(outputGwh: number | null, mix: MixRow[], factors: C
     inputs: { outputGwh, factors },
   } };
 }
+
+/** Names every input annualCarbon lacks, so an absent figure can say what is missing. Empty when it can be computed. */
+export function carbonMissingInputs(outputGwh: number | null, mix: MixRow[], factors: CountryFactors): string[] {
+  const missing: string[] = [];
+  if (outputGwh === null || !Number.isFinite(outputGwh) || outputGwh <= 0) missing.push("developer-stated annual heat output");
+  if (!mix.length || Math.abs(mix.reduce((sum, row) => sum + row.share, 0) - 100) > 0.5) missing.push("design energy mix adding up to 100%");
+  if (factors.counterfactualKgPerMwh === null) missing.push("country counterfactual heat emission factor in the platform library");
+  const needsGrid = !mix.length || mix.some((row) => FACTOR_FOR_SOURCE[row.source] === "gridKgPerMwh");
+  if (needsGrid && factors.gridKgPerMwh === null) missing.push("country grid electricity emission factor in the platform library");
+  for (const row of mix) if (!FACTOR_FOR_SOURCE[row.source]) missing.push(`emission factor for ${row.source} in the platform library`);
+  return [...new Set(missing)];
+}

@@ -1,16 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import BundleBuilder from "@/pages/platform/BundleBuilder";
+import Portfolio from "@/pages/platform/Portfolio";
 
 export const Route = createFileRoute("/app/bundle-builder")({
   head: () => ({
     meta: [
-      { title: 'Portfolio view - DHC Market' },
-      { name: "description", content: 'Save private project shortlists and compare developer-stated figures.' },
-      { property: "og:title", content: 'Portfolio view - DHC Market' },
-      { property: "og:description", content: 'Save private project shortlists and compare developer-stated figures.' },
+      { title: 'Portfolio - DHC Market' },
+      { name: "description", content: 'Your holdings, the projects you are tracking and private bundles of developer-stated figures.' },
+      { property: "og:title", content: 'Portfolio - DHC Market' },
+      { property: "og:description", content: 'Your holdings, the projects you are tracking and private bundles of developer-stated figures.' },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <BundleBuilder />,
+  component: () => <Portfolio />,
 });
