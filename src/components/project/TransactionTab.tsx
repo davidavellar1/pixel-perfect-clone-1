@@ -1,92 +1,62 @@
-import { Handshake } from "lucide-react";
 import { FEE_SENTENCE } from "@/lib/fee";
 import type { ProjectDetail } from "@/lib/blankProject";
-import { ProjectFieldValue } from "./ProjectFieldValue";
 import { fundingAssumptionLines } from "@/lib/submission/disclosures";
-import {
-  DEVELOPER_STATED,
-  INSTRUMENT_LABEL,
-  asOfLine,
-  eur,
-  pct,
-  type InvestorGradeBundle,
-} from "@/data/investorGrade";
+import { namedShares, ownershipRows } from "@/lib/figureDisclosure";
+import { projectFields } from "./ProjectFieldValue";
+import { INSTRUMENT_LABEL, asOfLine, eur, pct, type InvestorGradeBundle } from "@/data/investorGrade";
+import { Absent, Dl, DlRow, Grid2, Reads, RecordCard, Src } from "./record";
 
-const Section = ({ title, icon, children, note }: { title: string; icon: React.ReactNode; children: React.ReactNode; note?: string }) => (
-  <div>
-    <div className="mb-3 flex items-center gap-2">
-      {icon}
-      <h2 className="font-serif text-2xl font-bold text-foreground">{title}</h2>
-    </div>
-    <div className="mb-2 border-t border-border" />
-    {note && <p className="mb-4 text-xs text-muted-foreground">{note}</p>}
-    {children}
-  </div>
-);
+const quarter = (date: string | null | undefined) => {
+  if (!date) return null;
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.valueOf()) ? date : `Q${Math.floor(parsed.getUTCMonth() / 3) + 1} ${parsed.getUTCFullYear()}`;
+};
 
-/** The offer, capitalisation, governance and process. Placed second, after Overview. */
+/** The offer and the developer's return expectations, side by side, then the platform fee. */
 const TransactionTab = ({ grade, project, asOf }: { grade: InvestorGradeBundle; project: ProjectDetail; asOf?: string | null }) => {
   const t = grade.transaction;
+  const answers = project.submission?.answers ?? {};
   const baseCase = grade.cases.find((c) => c.name === "base");
   const downCase = grade.cases.find((c) => c.name === "downside");
+  const { cell, read } = projectFields(project);
+  const list = (rows: { name: string; share: number }[]) => rows.length ? rows.map((row) => `${row.name} ${row.share}%`).join(", ") : null;
+  const assumptions = fundingAssumptionLines(project.submission ?? null);
+  const exit = [t?.exit_routes?.length ? t.exit_routes.join("; ") : null, t?.expected_hold_years != null ? `expected hold ${t.expected_hold_years} years` : null].filter(Boolean).join(", ") || null;
 
-  return (
-    <div className="space-y-10">
-      {!t && (
-        <p className="rounded-xl border border-border bg-muted/50 p-5 text-sm text-muted-foreground">
-          <ProjectFieldValue fieldKey="project_transaction.instrument" stage={project.stage} askedFields={project.askedFields} />
-        </p>
-      )}
-
-      {/* Offer */}
-      {t && <><Section
-        title="The offer"
-        icon={<Handshake className="h-5 w-5 text-accent" />}
-        note={`Every figure below is ${DEVELOPER_STATED}. ${asOfLine("Transaction terms", asOf)}.`}
-      >
-        <div className="rounded-xl border border-border bg-primary p-6 text-primary-foreground">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <p className="text-xs uppercase tracking-widest text-primary-foreground/70">Instrument</p>
-              <p className="mt-1 text-lg font-semibold">{t?.instrument ? INSTRUMENT_LABEL[t.instrument] ?? t.instrument : null}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-widest text-primary-foreground/70">Equity sought</p>
-              <p className="mt-1 text-lg font-semibold">
-                {/* No zero tile: a missing or zero equity figure renders the typed absence. */}
-                <ProjectFieldValue fieldKey="project_transaction.equity_sought" stage={project.stage} askedFields={project.askedFields} value={t?.equity_sought ? `${eur(t.equity_sought)}${t.stake_offered_pct ? ` for ${pct(t.stake_offered_pct, 0)}` : ""}` : null} />
-              </p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-widest text-primary-foreground/70">Minimum ticket</p>
-              <p className="mt-1 text-lg font-semibold"><ProjectFieldValue fieldKey="project_transaction.min_ticket" stage={project.stage} askedFields={project.askedFields} value={eur(t?.min_ticket)} /></p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-widest text-primary-foreground/70">Target equity IRR at underwriting (base case)</p>
-              <p className="mt-1 text-lg font-semibold"><ProjectFieldValue fieldKey={baseCase?.equity_irr_pct != null ? "project_case.base.equity_irr_pct" : "project_transaction.target_equity_irr_pct"} stage={project.stage} askedFields={project.askedFields} value={pct(baseCase?.equity_irr_pct ?? t.target_equity_irr_pct)} /></p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-widest text-primary-foreground/70">Equity IRR at underwriting (downside case)</p>
-              <p className="mt-1 text-lg font-semibold"><ProjectFieldValue fieldKey={downCase?.equity_irr_pct != null ? "project_case.downside.equity_irr_pct" : "project_transaction.downside_equity_irr_pct"} stage={project.stage} askedFields={project.askedFields} value={pct(downCase?.equity_irr_pct ?? t.downside_equity_irr_pct)} /></p>
-            </div>
-          </div>
-          <p className="mt-6 text-xs text-primary-foreground/70">
-            All returns are developer-stated and carry their case label. The platform does not restate or verify them.
-          </p>
-        </div>
-        {fundingAssumptionLines(project.submission ?? null).map(line => <p key={line} className="mt-3 text-sm text-muted-foreground">{line}</p>)}
-
-        {t.club_max_participants != null && <div className="mt-4 rounded-xl border border-border bg-muted/50 p-5 text-sm text-muted-foreground"><p className="mb-2 font-semibold text-foreground">Sizing</p><p>Developer-stated club size: up to {t.club_max_participants} participants.</p></div>}
-
-        <div className="mt-4 rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm text-foreground">
-          <p className="mb-1 font-semibold">Platform fee</p>
-          <p className="text-muted-foreground">{FEE_SENTENCE}</p>
-        </div>
-      </Section>
-
-      </>}
-    </div>
-  );
+  return <div className="grid gap-4">
+    <Grid2>
+      <RecordCard title="The offer">
+        <Reads className="mb-4" items={[
+          read("Equity sought", "project_transaction.equity_sought", t?.equity_sought ? eur(t.equity_sought) : null),
+          read("Min ticket", "project_transaction.min_ticket", eur(t?.min_ticket)),
+          read("Stake offered", "stage.stake", pct(t?.stake_offered_pct, 0) ?? (answers["stake"] ? `${answers["stake"]}%` : null)),
+          read("Target close", "stage.targetClose", quarter(grade.process?.target_close) ?? answers["targetClose"] ?? answers["operationalClose"] ?? answers["indicativeClose"]),
+        ]} />
+        <Dl>
+          <DlRow label="Instrument">{cell("project_transaction.instrument", t?.instrument ? INSTRUMENT_LABEL[t.instrument] ?? t.instrument : answers["instruments"])}</DlRow>
+          <DlRow label="Pre-money equity">{cell("project_transaction.pre_money_equity", eur(t?.pre_money_equity))}</DlRow>
+          <DlRow label="Sponsor cash" sub={t?.sponsor_cash_funded != null ? "Cash the sponsor has already funded" : undefined}>{cell("project_transaction.sponsor_cash_funded", eur(t?.sponsor_cash_funded))}</DlRow>
+          <DlRow label="Use of proceeds">{cell("project_transaction.use_of_proceeds", list(namedShares(t?.use_of_proceeds, "use")))}</DlRow>
+          <DlRow label="Drawdown">{cell("project_transaction.drawdown_tranches", list(namedShares(t?.drawdown_tranches, "tranche")))}</DlRow>
+          <DlRow label="Post-money ownership">{cell("project_transaction.post_money_ownership", list(ownershipRows(t?.post_money_ownership)))}</DlRow>
+          {t?.club_max_participants != null && <DlRow label="Club size">Up to {t.club_max_participants} participants</DlRow>}
+        </Dl>
+        <Src><b>Developer-stated.</b> {asOfLine("Transaction terms", t?.as_of ?? asOf)}.</Src>
+      </RecordCard>
+      <RecordCard title="Return expectations">
+        <Dl>
+          <DlRow label="Base equity IRR" sub={assumptions.length ? assumptions.join(" ") : "Base case, at underwriting"}>{cell(baseCase?.equity_irr_pct != null ? "project_case.base.equity_irr_pct" : "project_transaction.target_equity_irr_pct", pct(baseCase?.equity_irr_pct ?? t?.target_equity_irr_pct))}</DlRow>
+          <DlRow label="Downside equity IRR" sub="Downside case, at underwriting">{cell(downCase?.equity_irr_pct != null ? "project_case.downside.equity_irr_pct" : "project_transaction.downside_equity_irr_pct", pct(downCase?.equity_irr_pct ?? t?.downside_equity_irr_pct))}</DlRow>
+          <DlRow label="Target cash yield" sub="Base case">{cell("stage.cashYield", answers["cashYield"] ? `${answers["cashYield"]}%` : null)}</DlRow>
+          <DlRow label="Basis">{cell("stage.returnBasis", answers["returnBasis"])}</DlRow>
+          <DlRow label="Simple payback" sub="Computed, undiscounted, on total capex">{project.paybackPeriod ?? <Absent>Not computed: an input is missing</Absent>}</DlRow>
+          <DlRow label="Exit assumption">{cell("project_transaction.exit_routes", exit)}</DlRow>
+        </Dl>
+        <Src>Figures are the developer's and each return carries its case label. DHC Market does not verify them, model them or form a view on them.</Src>
+      </RecordCard>
+    </Grid2>
+    <RecordCard title="Platform fee"><p className="text-[13px] text-muted-foreground">{FEE_SENTENCE}</p></RecordCard>
+  </div>;
 };
 
 export default TransactionTab;

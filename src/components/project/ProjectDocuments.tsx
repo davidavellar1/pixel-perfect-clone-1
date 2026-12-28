@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { FileText, FileSpreadsheet, Lock, Clock, Download, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Absent, Grid2, Pill, RecordCard, Src } from "./record";
 import type { Tables } from "@/integrations/supabase/types";
 
 type DataRoomStatus = "none" | "pending" | "approved";
@@ -28,36 +29,17 @@ function metaLine(doc: DocumentRow) {
     .join(" · ");
 }
 
-function DocumentRowItem({
-  doc,
-  onDownload,
-  busy,
-}: {
-  doc: DocumentRow;
-  onDownload: (doc: DocumentRow) => void;
-  busy: boolean;
-}) {
-  const Icon = /xls|csv/i.test(doc.file_type || doc.name) ? FileSpreadsheet : FileText;
+function DocumentRowItem({ doc, onDownload, busy, canDownload }: { doc: DocumentRow; onDownload: (doc: DocumentRow) => void; busy: boolean; canDownload: boolean }) {
   return (
-    <div className="flex items-center justify-between bg-card border border-border rounded-xl p-4 hover:border-primary/40 transition-colors">
-      <div className="flex items-center gap-4 min-w-0">
-        <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 bg-primary/10">
-          <Icon className="w-5 h-5 text-primary" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground truncate">{doc.name}</p>
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">{metaLine(doc)}</p>
-        </div>
+    <div className="flex items-center gap-[11px] border-b border-border py-[11px] last:border-0">
+      <div className="min-w-0 flex-1">
+        <b className="block break-words text-[13px] font-semibold">{doc.name}</b>
+        <span className="block text-[11.5px] text-muted-foreground">{metaLine(doc)}</span>
       </div>
-      <Button
-        size="sm"
-        disabled={busy}
-        onClick={() => onDownload(doc)}
-        className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 ml-3"
-      >
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 mr-1.5" />}
-        {busy ? "" : "Download"}
-      </Button>
+      <Pill tone={doc.access_level === "gated" ? "ok" : "plain"}>{doc.access_level === "gated" ? "Data room" : "Open"}</Pill>
+      {canDownload && <Button size="sm" variant="outline" disabled={busy} onClick={() => onDownload(doc)} aria-label={`Download ${doc.name}`}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Download"}
+      </Button>}
     </div>
   );
 }
@@ -105,69 +87,26 @@ const ProjectDocuments = ({
   );
 
   if (docs === null) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading documents…
-      </div>
-    );
+    return <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading documents...</div>;
   }
 
-  const open = docs.filter((d) => d.access_level === "public");
-  const gated = docs.filter((d) => d.access_level === "gated");
   const approved = dataRoomStatus === "approved";
+  const ordered = [...docs.filter((d) => d.access_level === "public"), ...docs.filter((d) => d.access_level === "gated")];
 
   return (
-    <div>
-      <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Open documents</h2>
-      <div className="border-t border-border mb-6" />
-      {open.length ? (
-        <div className="space-y-3">
-          {open.map((doc) => (
-            <DocumentRowItem key={doc.id} doc={doc} onDownload={download} busy={busyId === doc.id} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          The developer has not published any open documents for this project yet.
-        </p>
-      )}
-
-      <div className="mt-8 rounded-xl border border-dashed border-primary/30 bg-muted/30 p-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Lock className="w-5 h-5 text-primary" />
-          <h3 className="text-base font-semibold text-foreground">Confidential data room</h3>
-          <span className="ml-auto rounded-full bg-primary/10 text-primary px-3 py-0.5 text-xs font-semibold">
-            Developer-approved
-          </span>
-        </div>
-        <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-          Data room files are released only when the developer accepts your request in full.
-        </p>
-
-        {approved && gated.length ? (
-          <div className="space-y-3">
-            {gated.map((doc) => (
-              <DocumentRowItem key={doc.id} doc={doc} onDownload={download} busy={busyId === doc.id} />
-            ))}
-          </div>
-        ) : approved ? (
-          <p className="text-sm text-muted-foreground">
-            The data room is open to you. The developer has not uploaded any confidential files yet.
-          </p>
-        ) : dataRoomStatus === "pending" ? (
-          <div className="flex items-center gap-2.5 rounded-lg border border-warning-border/60 bg-warning-soft  px-4 py-3 text-sm text-warning-foreground ">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>Your access request is with the developer. Nothing is released until they decide.</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-            <Clock className="w-4 h-4 shrink-0" />
-            <span>The data room opens only when the developer accepts your request in full.</span>
-          </div>
-        )}
+    <Grid2>
+      <RecordCard title="Document index" pill={<Pill tone={approved ? "ok" : dataRoomStatus === "pending" ? "warn" : "plain"}>{approved ? "Data room open" : dataRoomStatus === "pending" ? "Data room request pending" : "Data room closed"}</Pill>} bodyClassName="pt-2">
+        {ordered.length ? ordered.map((doc) => <DocumentRowItem key={doc.id} doc={doc} onDownload={download} busy={busyId === doc.id} canDownload={doc.access_level === "public" || approved} />) :
+          <p className="py-[11px]"><Absent>The developer has not published any documents for this project yet.</Absent></p>}
+        <Src>The index lists what exists. Open documents download now. Data room files open on a separate approval, {approved ? "which this developer has granted you" : dataRoomStatus === "pending" ? "which is with the developer; nothing is released until they decide" : "given only when the developer accepts your request in full"}.</Src>
+      </RecordCard>
+      <div className="grid content-start gap-4">
+        <GeneratedProjectDocuments projectId={projectId} entitled />
+        <RecordCard title="What we do not claim">
+          <p className="text-[12.5px] text-muted-foreground">Figures are developer-stated. DHC Market does not verify them. Benchmarks and country values come from the DHC Market library, not from the developer.</p>
+        </RecordCard>
       </div>
-      <GeneratedProjectDocuments projectId={projectId} entitled/>
-    </div>
+    </Grid2>
   );
 };
 

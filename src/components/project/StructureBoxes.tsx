@@ -2,6 +2,7 @@ import { BadgeEuro, Building2, FileCheck2, Landmark, Scale, Wallet, type LucideI
 import type { SubmissionDocument } from "@/lib/submission/stageSchema";
 import { absenceCopy, resolveProjectField } from "@/lib/projectAbsence";
 import { cn } from "@/lib/utils";
+import { RecordCard, Src } from "./record";
 
 /** Six structure facts from the developer's form answers. */
 export const STRUCTURE_BOXES: { key: string; altKey?: string; label: string; icon: LucideIcon; answers: Record<string, string> }[] = [
@@ -28,13 +29,14 @@ export function structureBoxValues(document: SubmissionDocument | null | undefin
 
 export default function StructureBoxes({ document, stage }: { document: SubmissionDocument | null | undefined; stage: string }) {
   const boxes = structureBoxValues(document, stage);
-  return <section>
-    <h2 className="mb-3 font-display text-2xl font-semibold">The shape of the deal</h2>
-    <p className="mb-5 text-xs text-muted-foreground">Developer-stated answers. A negative answer is shown as an answer.</p>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{boxes.map((box) => <div key={box.key} className={cn("rounded-md border border-border p-4", box.muted ? "bg-muted/40" : "bg-card")}>
-      <box.icon className={cn("h-5 w-5", box.muted ? "text-muted-foreground" : "text-primary")} aria-hidden="true" />
-      <p className="mt-2 text-xs text-muted-foreground">{box.label}</p>
-      <p className={cn("mt-1 text-sm font-semibold", box.muted ? "text-muted-foreground" : "text-foreground")}>{box.text}</p>
-    </div>)}</div>
-  </section>;
+  return <RecordCard title="The shape of the deal">
+    <dl className="grid grid-cols-1 gap-[9px] sm:grid-cols-2 lg:grid-cols-3">{boxes.map((box) => <div key={box.key} className="min-w-0 rounded-[10px] border border-border bg-background px-3 py-[11px]">
+      <div className={cn("mb-[9px] flex h-[30px] w-[30px] items-center justify-center rounded-lg", box.muted ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary")}><box.icon className="h-4 w-4" aria-hidden="true" /></div>
+      <div className="flex flex-col-reverse">
+        <dt className="text-[10.5px] uppercase tracking-[.05em] text-muted-foreground">{box.label}</dt>
+        <dd className={cn("break-words font-display text-[12.5px] font-semibold", box.muted ? "text-muted-foreground" : "text-foreground")}>{box.text}</dd>
+      </div>
+    </div>)}</dl>
+    <Src><b>Developer-stated.</b> Negative answers are answers, not gaps.</Src>
+  </RecordCard>;
 }

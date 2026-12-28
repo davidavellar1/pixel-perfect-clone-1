@@ -6,9 +6,10 @@ import { LOCK_IN_INPUTS, LOCK_IN_RULE, LOCK_IN_SCALE, lockInGap, lockInPosition 
 import { absenceCopy } from "@/lib/projectAbsence";
 import { countryName } from "@/lib/news/regions";
 import { cn } from "@/lib/utils";
+import { Absent, Dl, DlRow, Pill, RecordCard, Src } from "./record";
 
 const NOT_PROVIDED = absenceCopy({ kind: "absence", reason: "not_provided" }, "");
-const sourceLine = (fact: CountryFact | undefined) => fact?.source ? <span className="mt-0.5 block text-xs text-muted-foreground"><a href={fact.source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline">{fact.source.title}</a>, data year {fact.source.year}, {fact.source.confidence} confidence</span> : null;
+const sourceLine = (fact: CountryFact | undefined) => fact?.source ? <><a href={fact.source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline">{fact.source.title}</a>, data year {fact.source.year}, {fact.source.confidence} confidence</> : undefined;
 
 /** Lock-in and switching: four values already held, read together, placed by the rule in lib/lockIn. */
 export function LockInSection({ project, asOf }: { project: ProjectDetail; asOf?: string | null }) {
@@ -21,34 +22,31 @@ export function LockInSection({ project, asOf }: { project: ProjectDetail; asOf?
   const result = lockInPosition({ connectionObligation: connection?.value, thirdPartyAccess: null, priceOversight: price?.value, paymentModel: project.paymentModel });
   const gap = lockInGap(result);
   const rows = [
-    { label: LOCK_IN_INPUTS.connectionObligation, from: "Country library", value: connection?.value ?? null, absence: NOT_PROVIDED, source: sourceLine(connection) },
-    { label: LOCK_IN_INPUTS.thirdPartyAccess, from: "Country library", value: null, absence: NOT_PROVIDED, source: null },
-    { label: LOCK_IN_INPUTS.priceOversight, from: "Country library", value: price?.value ?? null, absence: NOT_PROVIDED, source: sourceLine(price) },
-    { label: LOCK_IN_INPUTS.paymentModel, from: `Developer-stated${asOf ? `, as of ${asOf}` : ""}`, value: payment.absent ? null : payment.text, absence: payment.text, source: null },
+    { label: LOCK_IN_INPUTS.connectionObligation, value: connection?.value ?? null, absence: NOT_PROVIDED, sub: sourceLine(connection) },
+    { label: LOCK_IN_INPUTS.thirdPartyAccess, value: null, absence: NOT_PROVIDED, sub: undefined },
+    { label: LOCK_IN_INPUTS.priceOversight, value: price?.value ?? null, absence: NOT_PROVIDED, sub: sourceLine(price) },
+    { label: LOCK_IN_INPUTS.paymentModel, value: payment.absent ? null : payment.text, absence: payment.text, sub: payment.absent ? undefined : <>{payment.explanation} Developer-stated{asOf ? `, as of ${asOf}` : ""}.</> },
   ];
-  return <section aria-labelledby="lock-in">
-    <h2 id="lock-in" className="mb-3 font-display text-2xl font-semibold">Lock-in and switching</h2>
-    <p className="mb-5 text-xs text-muted-foreground">Connection obligation, third-party access and price oversight come from the DHC Market country library. The payment model is developer-stated.</p>
-    <ol className="grid gap-3 sm:grid-cols-3" aria-label="Lock-in scale, from compulsory connection to free choice">
+  return <RecordCard title="Lock-in and switching" pill={<Pill tone="accent">Platform library</Pill>}>
+    <ol className="grid gap-0.5" aria-label="Lock-in scale, from compulsory connection to free choice">
       {LOCK_IN_SCALE.map((step) => {
         const here = result.position === step.key;
-        return <li key={step.key} className={cn("rounded-md border p-4", here ? "border-primary bg-card" : "border-border bg-muted/40")}>
-          {here && <p className="mb-2 inline-block rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">This project</p>}
-          <p className="text-sm font-semibold text-foreground">{step.label}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{step.description}</p>
+        return <li key={step.key} className={cn("flex items-center gap-3 rounded-[9px] border px-3 py-[11px]", here ? "border-primary/20 bg-primary/10" : "border-transparent bg-background")}>
+          <span aria-hidden="true" className={cn("h-[9px] w-[9px] flex-none rounded-full", here ? "bg-primary" : "bg-border")} />
+          <div className="min-w-0 flex-1">
+            <b className="block text-[12.5px] font-semibold">{step.label}</b>
+            <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{step.description}</span>
+          </div>
+          {here && <Pill tone="ok">This project</Pill>}
         </li>;
       })}
     </ol>
-    {loading ? <p role="status" className="mt-3 text-sm text-muted-foreground">Loading country context...</p> : gap && <p className="mt-3 text-sm text-muted-foreground">{gap}</p>}
-    <dl className="mt-5 divide-y divide-border rounded-md border border-border bg-card px-4 text-sm">
-      {rows.map((item) => <div key={item.label} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <dt><span className="text-foreground">{item.label}</span><span className="block text-xs text-muted-foreground">{item.from}</span></dt>
-        <dd>{item.value === null ? <span className="text-muted-foreground">{item.absence}</span> : <><span className="font-semibold">{item.value}</span>{item.source}</>}</dd>
-      </div>)}
-    </dl>
-    <p className="mt-3 text-xs text-muted-foreground">{LOCK_IN_RULE}</p>
-    <p className="mt-3 text-sm text-muted-foreground">Read together, these four values are what tells an investor whether the sector has monopoly character and how likely a stranded asset is over a long hold.</p>
-  </section>;
+    {loading ? <p role="status" className="mt-2.5 text-[12.5px] text-muted-foreground">Loading country context...</p> : gap && <p className="mt-2.5 text-[12.5px] text-muted-foreground">{gap}</p>}
+    <Dl className="mt-4">
+      {rows.map((item) => <DlRow key={item.label} label={item.label} sub={item.sub}>{item.value === null ? <Absent>{item.absence}</Absent> : item.value}</DlRow>)}
+    </Dl>
+    <Src><b>Four values already held, read together.</b> Connection obligation, third-party access and price oversight come from the DHC Market country library, sourced and dated; the payment model is the developer's. {LOCK_IN_RULE}</Src>
+  </RecordCard>;
 }
 
 /** How this compares: one row per country in the library. One honest line when the library is empty. */
@@ -56,17 +54,18 @@ export function CountryComparison({ country }: { country: string }) {
   const library = useCountryLibrary();
   const own = country.trim().toUpperCase();
   const rows = library ? [...library.values()].map((row) => ({ code: row.country_code, name: countryName(row.country_code), regime: countryFacts(row).find((fact) => fact.key === "regulatory_regime") })).sort((a, b) => a.name.localeCompare(b.name)) : [];
-  return <section aria-labelledby="how-this-compares">
-    <h2 id="how-this-compares" className="mb-3 font-display text-2xl font-semibold">How this compares</h2>
-    <p className="mb-4 text-xs text-muted-foreground">From the DHC Market country library, researched from public sources. Where a country publishes no allowed return, that is what is shown, rather than a blank or a zero.</p>
-    {library === null ? <p role="status" className="text-sm text-muted-foreground">Loading country library...</p> : rows.length === 0 ? <p className="text-sm text-muted-foreground">The country library holds no country yet, so there is nothing to compare against.</p> :
-      <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[520px] text-sm">
-        <thead><tr className="bg-muted/50 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground"><th scope="col" className="p-4 font-semibold">Country</th><th scope="col" className="p-4 font-semibold">Regime</th><th scope="col" className="p-4 font-semibold">Allowed return</th></tr></thead>
-        <tbody>{rows.map((item) => <tr key={item.code} className={cn("border-t border-border align-top", item.code === own && "bg-muted/40")}>
-          <th scope="row" className="p-4 text-left font-medium">{item.name}{item.code === own && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">This project</span>}</th>
-          <td className="p-4">{item.regime?.value ? <><span className="font-semibold">{item.regime.value}</span>{sourceLine(item.regime)}</> : <span className="text-muted-foreground">{NOT_PROVIDED}</span>}</td>
-          <td className="p-4 text-muted-foreground">{NOT_PROVIDED}</td>
+  const head = "pb-2 text-left align-bottom text-[10.5px] font-semibold uppercase tracking-[.07em] text-muted-foreground";
+  return <RecordCard title="How this compares">
+    {library === null ? <p role="status" className="text-[12.5px] text-muted-foreground">Loading country library...</p> : rows.length === 0 ? <Absent>The country library holds no country yet, so there is nothing to compare against.</Absent> :
+      <div className="overflow-x-auto"><table className="w-full min-w-[420px] table-fixed border-collapse text-[13px]">
+        <colgroup><col className="w-[30%]" /><col /><col className="w-[28%]" /></colgroup>
+        <thead><tr className="border-b border-border"><th scope="col" className={cn(head, "pr-3")}>Country</th><th scope="col" className={cn(head, "pr-3")}>Regime</th><th scope="col" className={cn(head, "text-right")}>Allowed return</th></tr></thead>
+        <tbody>{rows.map((item) => <tr key={item.code} className="border-b border-border align-top last:border-0">
+          <th scope="row" className={cn("py-[9px] pr-3 text-left", item.code === own ? "font-semibold" : "font-normal")}>{item.name}</th>
+          <td className="break-words py-[9px] pr-3 text-muted-foreground">{item.regime?.value ?? <Absent>{NOT_PROVIDED}</Absent>}</td>
+          <td className="py-[9px] text-right tabular-nums"><Absent>{NOT_PROVIDED}</Absent></td>
         </tr>)}</tbody>
       </table></div>}
-  </section>;
+    <Src><b>Source</b> DHC Market country library, researched from public sources. The library holds no allowed-return value yet, so that column shows the absence, never a blank or a zero.</Src>
+  </RecordCard>;
 }

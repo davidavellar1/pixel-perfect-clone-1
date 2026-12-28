@@ -50,7 +50,7 @@ export interface ProjectDetail {
   publicFunding?: { source: string; amount: string; numericAmount: number | null; status: string }[];
   technologyCards: { title: string; description: string }[];
   capitalStack?: { label: string; percentage: number; amount: string; description: string; color: string }[];
-  revenueStreams?: { stream: string; structure: string; percentRevenue: string; counterparty: string }[];
+  revenueStreams?: { stream: string; structure: string; percentRevenue: string; share: number | null; counterparty: string }[];
   risks?: { title: string; description: string }[];
   co2Detail?: { tonnes: number };
   euTaxonomy?: { objective: string; description: string };

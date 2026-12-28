@@ -1,6 +1,6 @@
 import ResponseRecord from "./ResponseRecord";
 import { useCallback, useEffect, useState } from "react";
-import { MessageSquare, Shield } from "lucide-react";
+import { Absent, Grid2, Pill, RecordCard, Src } from "./record";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
@@ -57,15 +57,7 @@ const ProjectQA = ({ projectId, userId, isOwner }: ProjectQAProps) => {
     void load();
   }, [load]);
 
-  if (!projectId) {
-    return (
-      <Section>
-        <p className="text-sm text-muted-foreground">
-          Q&A opens once this listing is live on the platform.
-        </p>
-      </Section>
-    );
-  }
+  if (!projectId) return <RecordCard title="Your questions"><Absent>Q&A opens once this listing is live on the platform.</Absent></RecordCard>;
 
   const submit = async () => {
     const body = draft.trim();
@@ -95,155 +87,58 @@ const ProjectQA = ({ projectId, userId, isOwner }: ProjectQAProps) => {
   const unanswered = (questions ?? []).filter((q) => !q.answer_body && !q.declined_at);
   const answered = (questions ?? []).filter((q) => q.answer_body || q.declined_at);
 
-  return (
-    <Section>
-      <ResponseRecord projectId={projectId} refreshKey={recordKey} className="mb-6 border-b border-border pb-4" />
-      {questions === null ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      ) : isOwner ? (
-        <>
-          <h3 className="mb-3 text-base font-semibold text-foreground">
-            Awaiting your answer{unanswered.length ? ` (${unanswered.length})` : ""}
-          </h3>
-          {unanswered.length === 0 ? (
-            <Empty text="No open questions. Investors with accepted access can ask here, and you'll be notified." />
-          ) : (
-            <div className="space-y-4">
-              {unanswered.map((q) => (
-                <AnswerCard key={q.id} question={q} onAnswered={load} />
-              ))}
-            </div>
-          )}
-          {answered.length > 0 && (
-            <>
-              <h3 className="mb-3 mt-8 text-base font-semibold text-foreground">Answered</h3>
-              <div className="space-y-4">
-                {answered.map((q) => (
-                  <QuestionCard key={q.id} question={q} asker="Investor" showVisibility />
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          {mine.length > 0 && (
-            <>
-              <h3 className="mb-3 text-base font-semibold text-foreground">Your questions</h3>
-              <div className="mb-8 space-y-4">
-                {mine.map((q) => (
-                  <QuestionCard key={q.id} question={q} asker="You" showStatus />
-                ))}
-              </div>
-            </>
-          )}
-          <div className="mt-6 rounded-xl border border-border bg-card p-5">
-            <Label
-              htmlFor="qa-question"
-              className="mb-3 block text-base font-semibold text-foreground"
-            >
-              Ask the project developer
-            </Label>
-            <Textarea
-              id="qa-question"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              maxLength={MAX_QUESTION}
-              aria-describedby="qa-question-help"
-              placeholder="Type your question here…"
-              className="min-h-[110px] resize-y bg-background"
-            />
-            <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
-              <p id="qa-question-help" className="max-w-[52ch] text-xs text-muted-foreground">
-                Private between you and the developer. Other investors cannot read this thread.
-              </p>
-              <span className="text-xs text-muted-foreground">
-                {draft.length}/{MAX_QUESTION}
-              </span>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setDraft("")} disabled={!draft || sending}>
-                Clear
-              </Button>
-              <Button onClick={submit} disabled={sending || !draft.trim()}>
-                {sending ? "Sending…" : "Send question"}
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
+  const record = <RecordCard title="Response record">
+    <ResponseRecord projectId={projectId} refreshKey={recordKey} />
+    <Src><b>Computed</b> from platform activity across every investor on this project, not self-reported. A declined question stays in its thread with the reason given.</Src>
+  </RecordCard>;
+  const loading = <div className="grid gap-[11px]"><Skeleton className="h-20 w-full rounded-[10px]" /><Skeleton className="h-20 w-full rounded-[10px]" /></div>;
 
-      <div className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
-        <Shield className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>Q&A is open to investors whose access request the developer has accepted.</p>
-      </div>
-    </Section>
+  if (isOwner) return (
+    <Grid2>
+      <RecordCard title={`Awaiting your answer${unanswered.length ? ` (${unanswered.length})` : ""}`} pill={<Pill>Private threads</Pill>}>
+        {questions === null ? loading : <>
+          {unanswered.length === 0 ? <Absent>No open questions. Investors with accepted access can ask here, and you will be notified.</Absent> :
+            <div className="grid gap-[11px]">{unanswered.map((q) => <AnswerCard key={q.id} question={q} onAnswered={load} />)}</div>}
+          {answered.length > 0 && <>
+            <h3 className="mb-[9px] mt-4 font-display text-[13.5px] font-semibold">Answered or declined</h3>
+            <div className="grid gap-[11px]">{answered.map((q) => <QuestionCard key={q.id} question={q} asker="Investor" />)}</div>
+          </>}
+        </>}
+      </RecordCard>
+      {record}
+    </Grid2>
+  );
+
+  return (
+    <Grid2>
+      <RecordCard title="Your questions" pill={<Pill>Private to you and the developer</Pill>}>
+        {questions === null ? loading : mine.length > 0 && <div className="grid gap-[11px]">{mine.map((q) => <QuestionCard key={q.id} question={q} asker="You" />)}</div>}
+        <div className={mine.length ? "mt-3.5" : ""}>
+          <Label htmlFor="qa-question" className="sr-only">Ask the developer a question</Label>
+          <Textarea id="qa-question" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MAX_QUESTION} aria-describedby="qa-question-help" placeholder="Ask the developer a question" className="min-h-[70px] resize-y rounded-[9px] bg-card text-[13px]" />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={submit} disabled={sending || !draft.trim()}>{sending ? "Sending..." : "Send question"}</Button>
+            <span id="qa-question-help" className="text-[11px] text-muted-foreground">Visible only to this developer. Other investors cannot read this thread.</span>
+            <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">{draft.length}/{MAX_QUESTION}</span>
+          </div>
+        </div>
+      </RecordCard>
+      {record}
+    </Grid2>
   );
 };
 
-const Section = ({ children }: { children: React.ReactNode }) => (
-  <div>
-    <h2 className="mb-3 text-2xl font-serif font-bold text-foreground">Investor questions</h2>
-    <div className="mb-6 border-t border-border" />
-    {children}
-  </div>
-);
+const openDays = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86400000));
 
-const Empty = ({ text }: { text: string }) => (
-  <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-card px-5 py-6 text-sm text-muted-foreground">
-    <MessageSquare className="h-5 w-5 shrink-0" />
-    {text}
-  </div>
-);
-
-const QuestionCard = ({
-  question: q,
-  asker,
-  showStatus = false,
-  showVisibility = false,
-}: {
-  question: Question;
-  asker: string;
-  showStatus?: boolean;
-  showVisibility?: boolean;
-}) => (
-  <div className="rounded-xl border border-border bg-card p-5">
-    <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-      <span className="font-semibold text-foreground">{asker}</span>
-      <span className="text-muted-foreground">· {formatDate(q.created_at)}</span>
-      {showStatus && (
-        <span className="ml-auto rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-          {q.declined_at ? "Declined" : !q.answer_body
-            ? `Open ${Math.max(0,Math.floor((Date.now()-Date.parse(q.created_at))/86400000))} days`
-            : "Answered privately"}
-        </span>
-      )}
-      {showVisibility && q.answer_body && (
-        <span className="ml-auto rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
-          Private thread
-        </span>
-      )}
+const QuestionCard = ({ question: q, asker }: { question: Question; asker: string }) => (
+  <div className="rounded-[10px] border border-border bg-card px-[13px] py-3">
+    <div className="mb-1.5 flex flex-wrap items-center gap-[9px] text-[11.5px] text-muted-foreground">
+      <span>{asker === "You" ? "Asked" : `${asker} asked`} {formatDate(q.created_at)}</span>
+      {q.declined_at ? <Pill tone="warn">Declined</Pill> : q.answer_body ? <Pill tone="ok">Answered{q.answered_at ? ` ${formatDate(q.answered_at)}` : ""}</Pill> : <Pill tone="warn">Open {openDays(q.created_at)} days</Pill>}
     </div>
-    <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-      {q.body}
-    </p>
-    {q.declined_at && <div className="mt-4 border-l-2 border-border pl-4"><p className="text-sm font-semibold">Developer declined, {formatDate(q.declined_at)}</p><p className="text-sm text-muted-foreground">{q.decline_reason}</p></div>}
-    {q.answer_body && (
-      <div className="ml-4 mt-4 border-l-2 border-primary/30 pl-5">
-        <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-          <span className="font-semibold text-foreground">Developer</span>
-          {q.answered_at && (
-            <span className="text-muted-foreground">· {formatDate(q.answered_at)}</span>
-          )}
-        </div>
-        <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-          {q.answer_body}
-        </p>
-      </div>
-    )}
+    <p className="whitespace-pre-line break-words text-[13px]">{q.body}</p>
+    {q.declined_at && <div className="mt-[9px] border-t border-border pt-[9px] text-[13px] text-muted-foreground"><b className="font-semibold text-foreground">Declined:</b> {q.decline_reason}</div>}
+    {q.answer_body && <div className="mt-[9px] whitespace-pre-line break-words border-t border-border pt-[9px] text-[13px] text-muted-foreground"><b className="font-semibold text-foreground">Developer:</b> {q.answer_body}</div>}
   </div>
 );
 
@@ -277,30 +172,16 @@ const AnswerCard = ({
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="font-semibold text-foreground">Investor</span>
-        <span className="text-muted-foreground">· {formatDate(q.created_at)}</span>
+    <div className="rounded-[10px] border border-border bg-card px-[13px] py-3">
+      <div className="mb-1.5 flex flex-wrap items-center gap-[9px] text-[11.5px] text-muted-foreground">
+        <span>Investor asked {formatDate(q.created_at)}</span><Pill tone="warn">Open {openDays(q.created_at)} days</Pill>
       </div>
-      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-        {q.body}
-      </p>
-      <Label htmlFor={fieldId} className="sr-only">
-        Your answer
-      </Label>
-      <Textarea
-        id={fieldId}
-        value={answer}
-        onChange={(e) => setAnswer(e.target.value)}
-        maxLength={MAX_ANSWER}
-        placeholder={declining ? "State the reason for declining" : "Write your answer"}
-        className="mt-4 min-h-[90px] resize-y bg-background"
-      />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="outline" onClick={()=>setDeclining(v=>!v)}>{declining?"Write an answer instead":"Decline with a reason"}</Button>
-        <Button onClick={send} disabled={busy || answer.trim().length < 2}>
-          {busy ? "Sending..." : declining ? "Record decline" : "Send answer"}
-        </Button>
+      <p className="whitespace-pre-line break-words text-[13px]">{q.body}</p>
+      <Label htmlFor={fieldId} className="sr-only">Your answer</Label>
+      <Textarea id={fieldId} value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={MAX_ANSWER} placeholder={declining ? "State the reason for declining" : "Write your answer"} className="mt-[9px] min-h-[70px] resize-y rounded-[9px] bg-card text-[13px]" />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <Button size="sm" variant="outline" onClick={() => setDeclining((v) => !v)}>{declining ? "Write an answer instead" : "Decline with a reason"}</Button>
+        <Button size="sm" onClick={send} disabled={busy || answer.trim().length < 2}>{busy ? "Sending..." : declining ? "Record decline" : "Send answer"}</Button>
       </div>
     </div>
   );

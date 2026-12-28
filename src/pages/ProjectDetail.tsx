@@ -3,7 +3,10 @@ import {GeneratedProjectDocuments} from "@/components/project/GeneratedProjectDo
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "@/lib/router-compat";
 import PublicShell from "@/components/public/PublicShell";
-import ProjectHero from "@/components/project/ProjectHero";
+import { Pill } from "@/components/project/record";
+import { countryName } from "@/lib/news/regions";
+import { stageName } from "@/lib/projectAbsence";
+import { STAGE_LABELS } from "@/lib/submission/stageSchema";
 import ProjectSidebar from "@/components/project/ProjectSidebar";
 import ProjectNewsCard from "@/components/news/ProjectNewsCard";
 import ProjectTabContent from "@/components/project/ProjectTabContent";
@@ -14,7 +17,7 @@ import type { DataRoomStatus } from "@/components/project/ProjectTabContent";
 import AccessStateBar from "@/components/project/AccessStateBar";
 import ExpressInterestDialog, { type InterestFormDraft } from "@/components/project/ExpressInterestDialog";
 import { Button } from "@/components/ui/button";
-import { Heart, Lock, CheckCircle2, Clock, ShieldX, Send, ChevronLeft, ChevronRight } from "lucide-react";
+import { Lock, CheckCircle2, Clock, ShieldX } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toast as sonnerToast } from "sonner";
@@ -29,6 +32,7 @@ import { loadDisclosedProject, projectPath, teaserProjectDetail, type ProjectTea
 import {
   addDays, addMonths, declineReasonLabel, effectiveState, formatDate, isDataRoomOpen, isGranted,
   slaStatus, REOPEN_BLOCK_DAYS, FEE_TAIL_MONTHS, type AccessCriteriaRow, type AccessRequestRow, type ViewerAccess,
+  ACCESS_STATE_LABEL,
 } from "@/lib/access";
 import { mandatePrefill, signatureEvidence, signatureReady, type Agreement } from "@/lib/gateWorkflow";
 import MandateFit from "@/components/project/MandateFit";
@@ -98,10 +102,6 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
   const [reply, setReply] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
   // Retractable project sidebar: 64px when collapsed, remembered per user in this browser.
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const sidebarKey = `dhc-project-sidebar-collapsed-${user?.id ?? "guest"}`;
-  useEffect(() => { try { setSidebarCollapsed(localStorage.getItem(sidebarKey) === "true"); } catch { setSidebarCollapsed(false); } }, [sidebarKey]);
-  const toggleSidebar = () => setSidebarCollapsed((value) => { try { localStorage.setItem(sidebarKey, String(!value)); } catch { /* Storage may be unavailable. */ } return !value; });
   useEffect(() => {
     void supabase.from("nda_document_version").select("*").is("retired_at", null).lte("effective_from", new Date().toISOString()).order("effective_from", { ascending: false }).limit(1).maybeSingle()
       .then(({ data, error }) => { setAgreement(data); setAgreementError(error?.message || (!data ? "The agreement is unavailable. Please try again later." : null)); });
@@ -367,54 +367,38 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
     regulatory: databaseProject?.regulatory_as_of ?? null,
   };
 
+  const stageKey = stageName(project.stage.trim().toLowerCase().replaceAll(" ", "_"));
+  const watched = projectId ? watchlist.has(projectId) : false;
   const body = (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto flex max-w-workspace flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
-        <Link to={context === "app" ? "/app/opportunities" : "/sign-in?redirect=/app/opportunities"} className="text-sm font-medium text-muted-foreground hover:text-foreground">Back to opportunities</Link>
-        <div className="flex items-center gap-2">
-          {isOwner ? (
-            <Button size="sm" variant="outline" asChild>
-              <Link to="/app/listing">Manage listing</Link>
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={toggleWatchlist}
-                disabled={watchlistBusy || !projectId}
-                aria-pressed={!!projectId && watchlist.has(projectId)}
-              >
-                <Heart className={`h-4 w-4 ${projectId && watchlist.has(projectId) ? "fill-current" : ""}`} />
-                {projectId && watchlist.has(projectId) ? "Saved" : "Save"}
-              </Button>
-
-            </>
-          )}
-        </div>
-      </div>
       {!isOwner && <AccessStateBar state={accessState} />}
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+        <Link to={context === "app" ? "/app/opportunities" : "/sign-in?redirect=/app/opportunities"} className="mb-3 inline-block text-[12.5px] font-medium text-muted-foreground hover:text-foreground">Back to opportunities</Link>
 
-      {/* Hero */}
-      <ProjectHero
-        project={project}
-        onRequestAccess={openInterest}
-        loadingAuth={loadingAuth}
-        grade={grade}
-        granted={granted}
-        asOf={asOf}
-        ctaLabel={granted ? "Access granted" : accessState === "pending" ? "Request pending" : undefined}
-        isOwner={isOwner}
-        ctaDisabled={granted || (!!user && qualificationLoading)}
-        projectId={projectId}
-        watchlisted={projectId ? watchlist.has(projectId) : false}
-        watchlistBusy={watchlistBusy || loadingAuth}
-        onToggleWatchlist={toggleWatchlist}
-      />
+        {/* Record header: name, country, stage and access state, with the two actions */}
+        <header className={`sm:sticky ${context === "app" ? "sm:top-2" : "sm:top-16"} z-[15] mb-3.5 flex flex-wrap items-center gap-[13px] rounded-xl border border-border bg-card px-4 py-3.5 shadow-card`}>
+          <div className="min-w-[200px] flex-1">
+            <h1 className="font-display text-lg font-semibold leading-snug tracking-[-.02em] text-foreground">{project.title}</h1>
+            <div className="mt-[3px] flex flex-wrap items-center gap-[7px] text-xs text-muted-foreground">
+              <span className="font-display text-[10.5px] font-semibold uppercase tracking-[.16em] text-primary">{/^[A-Za-z]{2}$/.test(project.country.trim()) ? countryName(project.country.trim()) : project.country}</span>
+              {granted && project.location && project.location !== project.country && <span>{project.location}</span>}
+              <Pill>{(STAGE_LABELS as Record<string, string>)[stageKey] ?? project.stage}</Pill>
+              {project.capacity && <Pill>{project.capacity}</Pill>}
+              {project.technology && <Pill>{project.technology}</Pill>}
+              <Pill tone={granted ? "ok" : accessState === "pending" ? "warn" : "plain"}>{isOwner ? "Your listing" : ACCESS_STATE_LABEL[accessState]}</Pill>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {isOwner ? <Button size="sm" asChild><Link to="/app/listing">Manage listing</Link></Button> : <>
+              {projectId && <Button variant="outline" size="sm" onClick={toggleWatchlist} disabled={watchlistBusy || loadingAuth} aria-pressed={watched}>{watched ? "Watching" : "Watch"}</Button>}
+              <Button size="sm" onClick={openInterest} disabled={loadingAuth || granted || (!!user && qualificationLoading)}>{granted ? "Access granted" : accessState === "pending" ? "Request pending" : "Express interest"}</Button>
+            </>}
+          </div>
+        </header>
 
-      <div className="mx-auto mt-6 max-w-workspace px-5">
+        <div className="mb-4 grid gap-4 empty:hidden">
         {!granted && <MandateFit draft={mandatePrefill(investorProfile)} criteria={criteria} />}
-        {user && !isOwner && !granted && <p className="mb-4 text-sm text-muted-foreground">Details open only when the developer accepts your request. You need a completed investment mandate to send a request. There is no charge for access. Data room access requires a separate developer approval.</p>}
+        {user && !isOwner && !granted && <p className="text-[12.5px] text-muted-foreground">Details open only when the developer accepts your request. You need a completed investment mandate to send a request. There is no charge for access. Data room access requires a separate developer approval.</p>}
         {granted && !isOwner && (
           <div className="flex items-start gap-2.5 rounded-xl border border-success-border bg-success-soft px-5 py-4 text-sm text-success">
             <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-success" />
@@ -490,61 +474,31 @@ const ProjectDetail = ({ context = "public" }: { context?: "public" | "app" }) =
 
       </div>
 
-      {/* Tab bar */}
-      <div className={`sticky ${context === "app" ? "top-0" : "top-14"} z-10 mt-6 border-b border-border bg-background`}>
-        <div className="mx-auto max-w-workspace px-5">
-          <div className="-ml-5 flex flex-nowrap overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`relative flex items-center gap-1.5 whitespace-nowrap px-5 py-3.5 text-sm font-medium transition-colors ${
-                  activeTab === tab ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tab}
-                {isLocked(tab) && <Lock className="h-3 w-3 text-muted-foreground" />}
-                {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
-              </button>
-            ))}
-          </div>
+        {/* Tabs */}
+        <div className="mb-4 flex gap-0.5 overflow-x-auto border-b border-border" role="tablist" aria-label="Project record sections">
+          {tabs.map((tab) => (
+            <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}
+              className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-[13px] py-[9px] text-[12.5px] font-semibold transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              {tab}
+              {isLocked(tab) && <Lock className="h-3 w-3" aria-label="Locked" />}
+            </button>
+          ))}
         </div>
-      </div>
 
-      {/* Main content */}
-      <div className="mx-auto max-w-workspace px-5 py-10">
-        <div className={sidebarCollapsed ? "grid grid-cols-[minmax(0,1fr)_64px] gap-8" : "grid grid-cols-1 gap-8 lg:grid-cols-3"}>
-          <div className={sidebarCollapsed ? "min-w-0" : "lg:col-span-2"}>
-            <LockedTabOverlay
-              locked={isLocked(activeTab)}
-              tabName={activeTab}
-              mode={user ? "interest" : "signin"}
-              pending={accessState === "pending"}
-              description={LOCK_COPY[activeTab]}
-              onExpressInterest={openInterest}
-            >
-              {granted ? <><ProjectTabContent
-                project={project} numericCapex={numericCapex} granted={granted} projectId={projectId}
-                activeTab={activeTab} dataRoomStatus={dataRoomStatus} isOwner={isOwner} userId={user?.id ?? null}
-                grade={grade} asOf={asOf} breakeven={breakeven}
-              /><StageEvidenceSection document={project.submission ?? null} tab={activeTab} /></> : <ProjectTabContent project={project} granted={false} activeTab="Summary" />}
-              {activeTab === "Summary" && user && projectId && <GeneratedProjectDocuments projectId={projectId} entitled={granted} />}
-            </LockedTabOverlay>
-          </div>
-          <aside className={sidebarCollapsed ? "w-16" : "lg:col-span-1"} aria-label="Project summary">
-            <div className={sidebarCollapsed ? "flex justify-center" : "mb-3 flex justify-end"}>
-              <Button variant="outline" size="icon" className="h-11 w-11" onClick={toggleSidebar} aria-expanded={!sidebarCollapsed} aria-controls="project-sidebar" aria-label={sidebarCollapsed ? "Show project summary" : "Hide project summary"} title={sidebarCollapsed ? "Show project summary" : "Hide project summary"}>
-                {sidebarCollapsed ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-              </Button>
-            </div>
-            <div id="project-sidebar" hidden={sidebarCollapsed}>
-              <ProjectSidebar project={project} onRequestAccess={openInterest} loadingAuth={loadingAuth} isOwner={isOwner} granted={granted} context={context} />
-              {context === "app" && databaseProject && (
-                <div className="mt-6"><ProjectNewsCard projectId={databaseProject.id} countryCode={databaseProject.country_code} /></div>
-              )}
-            </div>
-          </aside>
-        </div>
+        <LockedTabOverlay locked={isLocked(activeTab)} tabName={activeTab} mode={user ? "interest" : "signin"} pending={accessState === "pending"} description={LOCK_COPY[activeTab]} onExpressInterest={openInterest}>
+          {granted ? <>
+            <ProjectTabContent project={project} numericCapex={numericCapex} granted={granted} projectId={projectId} activeTab={activeTab} dataRoomStatus={dataRoomStatus} isOwner={isOwner} userId={user?.id ?? null} grade={grade} asOf={asOf} breakeven={breakeven}
+              aside={<>
+                <ProjectSidebar project={project} isOwner={isOwner} granted={granted} />
+                {context === "app" && databaseProject && <ProjectNewsCard projectId={databaseProject.id} countryCode={databaseProject.country_code} />}
+              </>} />
+            <StageEvidenceSection document={project.submission ?? null} tab={activeTab} />
+          </> : <ProjectTabContent project={project} granted={false} activeTab="Summary"
+            aside={<>
+              <ProjectSidebar project={project} granted={false} />
+              {user && projectId && <GeneratedProjectDocuments projectId={projectId} entitled={false} />}
+            </>} />}
+        </LockedTabOverlay>
       </div>
 
       <ExpressInterestDialog

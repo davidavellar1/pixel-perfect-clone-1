@@ -146,6 +146,7 @@ export function useProjectRecord(projectId: string | undefined) {
         stream: row.stream,
         structure: row.structure ?? "",
         percentRevenue: row.pct_of_revenue !== null ? `${Number(row.pct_of_revenue).toFixed(0)}%` : "",
+        share: row.pct_of_revenue !== null ? Number(row.pct_of_revenue) : null,
         counterparty: row.counterparty ?? "",
       }));
       if (revenue.length) next.revenueStreams = revenue;

@@ -1,28 +1,30 @@
 import type { ReactNode } from "react";
 import { ProjectDetail } from "@/lib/blankProject";
-import { ownershipRows } from "@/lib/figureDisclosure";
-import { asOfLine, eur } from "@/data/investorGrade";
-import ProjectCharts from "@/components/ProjectCharts";
-import { CloudOff, Gauge, Zap, Activity } from "lucide-react";
-import { emptyInvestorGrade, type InvestorGradeBundle } from "@/data/investorGrade";
+import { namedShares, ownershipRows } from "@/lib/figureDisclosure";
+import { asOfLine, eur, pct, emptyInvestorGrade, type InvestorGradeBundle } from "@/data/investorGrade";
+import { paymentModelValue } from "@/lib/assetCondition";
+import { generationClass, projectMetrics } from "@/lib/benchmarks";
+import { parseMix } from "@/lib/carbon";
+import { liquidityValues } from "@/lib/liquidity";
 import OfftakeLadderBar from "@/components/project/OfftakeLadderBar";
 import TransactionTab from "@/components/project/TransactionTab";
 import ConstructionPackageSection from "@/components/project/ConstructionPackageSection";
-import { CasesSection, LiquiditySection, MarginSection } from "@/components/project/FinancialGradeSections";
+import { CasesSection, MarginNote, MarginRows } from "@/components/project/FinancialGradeSections";
 import ProjectDocuments from "@/components/project/ProjectDocuments";
 import ProjectQA from "@/components/project/ProjectQA";
-import { ProjectFieldValue } from "./ProjectFieldValue";
+import { ProjectFieldValue, projectFields } from "./ProjectFieldValue";
 import StructureBoxes from "./StructureBoxes";
-import { AssetConditionCard, PaymentModelRow } from "./PaymentAndCondition";
+import { AssetConditionCard } from "./PaymentAndCondition";
 import CarbonCharts from "./CarbonCharts";
 import BenchmarkPanel from "./BenchmarkPanel";
 import CountryProfilePanel from "@/components/country/CountryProfilePanel";
 import ProjectTimeline from "./ProjectTimeline";
-import CapitalStack from "./CapitalStack";
+import CapitalStack, { CapitalSources } from "./CapitalStack";
 import ProjectPublicFunding from "./ProjectPublicFunding";
 import ResponseRecord from "./ResponseRecord";
 import { CountryComparison, LockInSection } from "./LockInSection";
 import DnshSection from "./DnshSection";
+import { Absent, BarRow, Bars, Caption, Dl, DlRow, Grid2, Key, Legend, Pill, Reads, RecordCard, Seg, Src, seriesClass, type Read } from "./record";
 
 export type DataRoomStatus = "none" | "pending" | "approved";
 
@@ -39,365 +41,255 @@ interface ProjectTabContentProps {
   granted?: boolean;
   projectId?: string;
   dataRoomStatus?: DataRoomStatus;
-  onRequestDataRoom?: () => void;
   grade?: InvestorGradeBundle;
   asOf?: AsOfDates;
   breakeven?: { dscr1x: number | null; irrZero: number | null; dsraMonths?: number | null };
   isOwner?: boolean;
   userId?: string | null;
+  /** Extra cards for the Summary side column, supplied by the page. */
+  aside?: ReactNode;
 }
 
-const ProjectTabContent = ({
-  project,
-  numericCapex = null,
-  granted = false,
-  activeTab,
-  projectId,
-  dataRoomStatus = "none",
-  onRequestDataRoom,
-  grade = emptyInvestorGrade,
-  asOf = {},
-  breakeven = { dscr1x: null, irrZero: null },
-  isOwner = false,
-  userId = null,
-}: ProjectTabContentProps) => {
-  if (!granted && !isOwner && activeTab !== "Summary") return <p className="text-sm text-muted-foreground">Opens when the developer accepts your request.</p>;
-  if (activeTab === "Summary") return <OverviewTab project={project} grade={grade} numericCapex={numericCapex} granted={granted} asOf={asOf.financial} projectId={projectId} />;
+const LOCKED = "Opens when the developer accepts your request.";
+const isCountryCode = (value: string) => /^[A-Za-z]{2}$/.test(value.trim());
+
+const ProjectTabContent = ({ project, numericCapex = null, granted = false, activeTab, projectId, dataRoomStatus = "none", grade = emptyInvestorGrade, asOf = {}, breakeven = { dscr1x: null, irrZero: null }, isOwner = false, userId = null, aside }: ProjectTabContentProps) => {
+  if (!granted && !isOwner && activeTab !== "Summary") return <p className="text-[12.5px] text-muted-foreground">{LOCKED}</p>;
+  if (activeTab === "Summary") return <SummaryTab project={project} grade={grade} numericCapex={numericCapex} granted={granted} asOf={asOf.financial} projectId={projectId} aside={aside} />;
   if (activeTab === "Transaction") return <TransactionTab grade={grade} project={project} asOf={asOf.financial} />;
   if (activeTab === "Technical") return <TechnicalTab project={project} grade={grade} asOf={asOf.technical} />;
-  if (activeTab === "Financial") {
-    return (
-      <FinancialTab
-        project={project}
-        numericCapex={numericCapex}
-        granted={granted}
-        grade={grade}
-        asOf={asOf.financial}
-        breakeven={{ ...breakeven, contracted: grade.ladder?.contracted_count ?? null }}
-      />
-    );
-  }
+  if (activeTab === "Financial") return <FinancialTab project={project} numericCapex={numericCapex} grade={grade} asOf={asOf.financial} breakeven={{ ...breakeven, contracted: grade.ladder?.contracted_count ?? null }} />;
   if (activeTab === "Sustainability") return <SustainabilityTab project={project} asOf={asOf.technical} />;
-  if (activeTab === "Structure") return <StructureMarketTab project={project} grade={grade} asOf={asOf.regulatory} />;
-  if (activeTab === "Documents") {
-    return projectId ? (
-      <ProjectDocuments projectId={projectId} dataRoomStatus={dataRoomStatus} />
-    ) : (
-      <DocumentsTab />
-    );
-  }
+  if (activeTab === "Structure") return <StructureTab project={project} grade={grade} asOf={asOf.regulatory} />;
+  if (activeTab === "Documents") return projectId ? <ProjectDocuments projectId={projectId} dataRoomStatus={dataRoomStatus} /> : <RecordCard title="Document index"><Absent>The developer has not published documents for this listing.</Absent></RecordCard>;
   if (activeTab === "Q&A") return <ProjectQA projectId={projectId} userId={userId} isOwner={isOwner} />;
   return null;
 };
 
-/* ─── Overview ─── */
-const LOCKED = "Opens when the developer accepts your request.";
-function SummarySection({ title, children }: { title: string; children: ReactNode }) {
-  return <section><h2 className="mb-3 font-serif text-2xl font-bold text-foreground">{title}</h2><div className="mb-4 border-t border-border" />{children}</section>;
-}
-function OverviewTab({ project, grade, numericCapex, granted, asOf, projectId }: { project: ProjectDetail; grade: InvestorGradeBundle; numericCapex: number | null; granted: boolean; asOf?: string | null; projectId?: string | undefined }) {
-  const absent = (fieldKey: string, reason?: "not_applicable") => <p className="text-sm text-muted-foreground">{granted ? <ProjectFieldValue fieldKey={fieldKey} stage={project.stage} askedFields={project.askedFields} {...(reason ? { reason } : {})} /> : LOCKED}</p>;
-  const hasStack = granted && (project.capitalStack?.length ?? 0) > 0;
-  const hasFunding = granted && (project.publicFunding?.length ?? 0) > 0;
-  return (
-    <div className="space-y-10">
-      {/* a. Project summary */}
-      <div>
-        <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Project summary</h2>
-        <div className="border-t border-border mb-4" />
-        <p className="text-muted-foreground leading-relaxed mb-4">{project.summary}</p>
-        {project.summaryExtended && (
-          <div className="text-muted-foreground leading-relaxed whitespace-pre-line">
-            {project.summaryExtended}
-          </div>
-        )}
+const quarter = (date: string | null | undefined) => {
+  if (!date) return null;
+  const parsed = new Date(date);
+  return Number.isNaN(parsed.valueOf()) ? date : `Q${Math.floor(parsed.getUTCMonth() / 3) + 1} ${parsed.getUTCFullYear()}`;
+};
+
+/* --- Summary --- */
+function SummaryTab({ project, grade, numericCapex, granted, asOf, projectId, aside }: { project: ProjectDetail; grade: InvestorGradeBundle; numericCapex: number | null; granted: boolean; asOf?: string | null; projectId?: string | undefined; aside?: ReactNode }) {
+  const { read } = projectFields(project);
+  const answers = project.submission?.answers ?? {};
+  const funding = project.publicFunding ?? [];
+  const hasFunding = granted && funding.length > 0;
+  const awarded = (status: string) => /award|commit|grant/i.test(status);
+  // Before acceptance only the banded teaser values exist; a value the teaser does not carry is left out.
+  const reads: Read[] = granted ? [
+    read("Capacity", "stage.capacity", project.capacity),
+    read("Capex", "stage.capex", project.capex),
+    read("Equity sought", "project_transaction.equity_sought", grade.transaction?.equity_sought ? eur(grade.transaction.equity_sought) : project.equityRequired),
+    read("Min ticket", "project_transaction.min_ticket", eur(grade.transaction?.min_ticket) ?? project.minTicket),
+    read("Target close", "stage.targetClose", quarter(grade.process?.target_close) ?? answers["targetClose"] ?? answers["operationalClose"] ?? answers["indicativeClose"]),
+    read("Contract term", "financial_summary.concession_term_years", project.concessionTerm),
+  ] : [
+    { label: "Capacity", value: project.capacity }, { label: "Capex", value: project.capex },
+    { label: "Equity sought", value: project.equityRequired }, { label: "Min ticket", value: project.minTicket },
+  ].filter((item) => Boolean(item.value));
+  return <div className="grid gap-4">
+    <ProjectTimeline project={project} granted={granted} />
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div className="grid min-w-0 gap-4">
+        <RecordCard>
+          <p className="whitespace-pre-line text-[14.5px] leading-[1.6]">{project.summary}</p>
+          {project.summaryExtended && project.summaryExtended.trim() !== project.summary.trim() && <p className="mt-3 whitespace-pre-line text-[13px] leading-[1.6] text-muted-foreground">{project.summaryExtended}</p>}
+          {reads.length > 0 && <Reads items={reads} className="mt-[17px] border-t border-border pt-[15px]" />}
+          <Src><b>Developer-stated.</b> {granted ? `${asOfLine("Financial information", asOf)}.` : "Shown in bands until the developer accepts your request."}</Src>
+        </RecordCard>
+        {granted && (project.capitalStack?.length ?? 0) > 0 ? <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} /> :
+          <RecordCard title="Capital stack against capex"><Absent>{granted ? <ProjectFieldValue fieldKey="capital.label" stage={project.stage} askedFields={project.askedFields} /> : LOCKED}</Absent></RecordCard>}
+        <OfftakeLadderBar ladder={granted ? grade.ladder : null} locked={!granted} />
       </div>
-
-      {/* b. Timeline */}
-      <ProjectTimeline project={project} granted={granted} />
-
-      {/* c. Capital stack against capex: compact here, full on Financial */}
-      {hasStack ? <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} compact /> : <SummarySection title="Capital stack against capex">{absent("capital.label")}</SummarySection>}
-
-      {/* d. Offtake ladder */}
-      {granted ? <OfftakeLadderBar ladder={grade.ladder} /> : <SummarySection title="Offtake commitment ladder"><p className="text-sm text-muted-foreground">{LOCKED}</p></SummarySection>}
-
-      {/* e. Country library: compact here, full on Structure */}
-      {/^[A-Za-z]{2}$/.test(project.country.trim()) && <CountryProfilePanel code={project.country} linkToCountry compact />}
-
-      {/* f. Public funding on this project */}
-      <SummarySection title="Public funding on this project">
-        {hasFunding ? <ProjectPublicFunding project={project} /> : absent("funding.programme", project.submission?.answers["fundingPlan"] === "none" ? "not_applicable" : undefined)}
-      </SummarySection>
-
-      {/* g. Developer response record */}
-      <SummarySection title="Developer response record">
-        {granted && projectId ? <><p className="mb-3 text-xs text-muted-foreground">How the developer has handled investor questions on this project. Counts only.</p><ResponseRecord projectId={projectId} /></> : <p className="text-sm text-muted-foreground">{LOCKED}</p>}
-      </SummarySection>
-
-      {granted && numericCapex != null && <ProjectCharts capexNum={numericCapex} granted={granted} energyMix={project.energyMix ?? []} asOf={asOf} />}
-    </div>
-  );
-}
-
-/* ─── Technical ─── */
-function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade: InvestorGradeBundle; asOf?: string | null }) {
-  return (
-    <div className="space-y-10">
-      <ConstructionPackageSection construction={grade.construction} project={project} asOf={asOf} />
-      <AssetConditionCard project={project} asOf={asOf} />
-      {/* Technology & Heat Source */}
-      <div>
-        <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Technology & heat source</h2>
-        <div className="border-t border-border mb-4" />
-        {project.technologyCards.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border bg-muted/40 px-5 py-6 text-sm text-muted-foreground">
-            <ProjectFieldValue fieldKey="technology_card.title" stage={project.stage} askedFields={project.askedFields} />
-          </p>
-        ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {project.technologyCards.map((card) => (
-            <div key={card.title} className="bg-muted/50 border border-border rounded-xl p-5">
-              <h4 className="text-sm font-bold text-foreground mb-2">{card.title}</h4>
-              <p className="text-sm text-muted-foreground leading-relaxed">{card.description}</p>
-            </div>
-          ))}
-        </div>
-        )}
+      <div className="grid min-w-0 gap-4">
+        {isCountryCode(project.country) && <CountryProfilePanel code={project.country} linkToCountry compact record />}
+        <RecordCard title="Public funding" pill={hasFunding && funding.length === 1 && funding[0]?.status ? <Pill tone={awarded(funding[0].status) ? "ok" : "warn"} className="first-letter:uppercase">{funding[0].status}</Pill> : undefined} bodyClassName="pt-3">
+          {hasFunding ? <ProjectPublicFunding project={project} /> : <Absent>{granted ? <ProjectFieldValue fieldKey="funding.programme" stage={project.stage} askedFields={project.askedFields} {...(answers["fundingPlan"] === "none" ? { reason: "not_applicable" as const } : {})} /> : LOCKED}</Absent>}
+        </RecordCard>
+        <RecordCard title="Developer response record" bodyClassName="pt-3">
+          {granted && projectId ? <><ResponseRecord projectId={projectId} /><Src><b>Computed</b> from platform activity on this project, not self-reported. Counts only.</Src></> : <Absent>{LOCKED}</Absent>}
+        </RecordCard>
+        {aside}
       </div>
-
-      {/* Operating Parameters: developer-stated values; benchmarks come only from the sourced library, shown on the Financial tab. */}
-      {project.operatingParameters && project.operatingParameters.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Operating parameters</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="bg-muted/50 border border-border rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted">
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Parameter</th>
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {project.operatingParameters.map((param, i) => (
-                  <tr key={i} className="border-b border-border last:border-b-0">
-                    <td className="p-4 font-bold text-foreground">{param.parameter}</td>
-                    <td className="p-4 text-muted-foreground">{param.value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
     </div>
-  );
-}
-
-/* ─── Financial ─── */
-function FinancialGroup({ title, note }: { title: string; note: string }) {
-  return <header className="border-b border-border pb-3">
-    <h2 className="font-display text-xl font-semibold text-primary">{title}</h2>
-    <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-  </header>;
-}
-function FinancialTab({
-  project,
-  grade,
-  asOf,
-  breakeven,
-  numericCapex,
-  granted,
-}: {
-  project: ProjectDetail;
-  numericCapex: number | null;
-  granted: boolean;
-  grade: InvestorGradeBundle;
-  asOf?: string | null;
-  breakeven: { dscr1x: number | null; irrZero: number | null; contracted: number | null; dsraMonths?: number | null };
-}) {
-  return (
-    <div className="space-y-10">
-      <FinancialGroup title="Where the money comes from, and where it goes" note="Sources of capital against capex, the margin, and what is left for returns and debt service in each case." />
-      {granted && <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} />}
-      <MarginSection margin={grade.margin} project={project} asOf={asOf} />
-      <CasesSection cases={grade.cases} project={project} breakeven={breakeven} />
-      <LiquiditySection cases={grade.cases} project={project} dsraMonths={breakeven.dsraMonths ?? null} />
-
-      <FinancialGroup title="Revenue, and who sets it" note="Revenue streams, the payment model and what it means for who carries demand risk, and the risks the developer names." />
-      {/* Revenue Model */}
-      {project.revenueStreams && project.revenueStreams.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Revenue model</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="bg-muted/50 border border-border rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Revenue stream</th>
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Structure</th>
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">% of Revenue</th>
-                  <th className="text-left p-4 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Counterparty</th>
-                </tr>
-              </thead>
-              <tbody>
-                {project.revenueStreams.map((stream, i) => (
-                  <tr key={i} className="border-b border-border last:border-b-0">
-                    <td className="p-4 font-bold text-foreground">{stream.stream}</td>
-                    <td className="p-4 text-muted-foreground">{stream.structure}</td>
-                    <td className="p-4 text-muted-foreground">{stream.percentRevenue}</td>
-                    <td className="p-4 text-muted-foreground">{stream.counterparty}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      <PaymentModelRow project={project} asOf={asOf} />
-
-      {/* Risk Summary */}
-      {project.risks && project.risks.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Risk summary</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {project.risks.map((risk) => (
-              <div key={risk.title} className="bg-muted/50 border border-border rounded-xl p-5">
-                {/* R5: no severity verdict or traffic-light colour; the developer's description stands alone. */}
-                <h4 className="mb-2 text-sm font-bold text-foreground">{risk.title}</h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">{risk.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <FinancialGroup title="Against comparable projects" note="Project figures beside library benchmarks for networks of the same generation class, set by the stated supply temperature. The library does not record lifecycle stage, so benchmarks are not split by stage; this project is at the stage shown in its header." />
-      <BenchmarkPanel document={project.submission} />
-    </div>
-  );
-}
-
-/* ─── Structure & Market ─── */
-function StructureMarketTab({ project, grade, asOf }: { project: ProjectDetail; grade: InvestorGradeBundle; asOf?: string | null }) {
-  const owners = ownershipRows(grade.transaction?.post_money_ownership);
-  const date = grade.transaction?.as_of ?? asOf;
-  return <div className="space-y-10">
-    <StructureBoxes document={project.submission} stage={project.submission?.stage || project.stage} />
-    <PaymentModelRow project={project} asOf={asOf} />
-    <LockInSection project={project} asOf={asOf} />
-    {owners.length > 0 && <section>
-      <h2 className="mb-3 font-display text-2xl font-semibold">Ownership structure - {project.title}</h2>
-      <p className="mb-5 text-xs text-muted-foreground">Developer-stated.{date ? ` ${asOfLine("Ownership", date)}.` : ""}</p>
-      <div className="mb-5 flex h-10 overflow-hidden rounded-md" aria-label="Developer-stated ownership shares">
-        {owners.map((owner, index) => <div key={owner.name} style={{ width: `${owner.share}%` }} className={index % 2 ? "bg-accent" : "bg-primary"} title={`${owner.name}: ${owner.share}%`} />)}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">{owners.map((owner) => <div key={owner.name} className="rounded-md border border-border bg-card p-4"><p className="font-semibold">{owner.name}</p><p className="text-sm text-muted-foreground">{owner.share}%</p></div>)}</div>
-    </section>}
-    {/^[A-Za-z]{2}$/.test(project.country.trim()) && <CountryProfilePanel code={project.country} linkToCountry />}
-    <CountryComparison country={project.country} />
   </div>;
 }
 
-/* ─── Sustainability & Compliance ─── */
-function SustainabilityTab({ project, asOf }: { project: ProjectDetail; asOf?: string | null }) {
-  return (
-    <div className="space-y-10">
-      <p className="text-xs text-muted-foreground">Developer-stated.{asOf ? ` ${asOfLine("Sustainability information", asOf)}.` : ""}</p>
-      {/* Key Sustainability Metrics */}
-      {project.sustainabilityMetrics && project.sustainabilityMetrics.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Key sustainability metrics</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {project.sustainabilityMetrics.map((metric, i) => {
-              const icons = [
-                <CloudOff key="ico" className="w-5 h-5 text-success" />,
-                <Gauge key="ico" className="w-5 h-5 text-success" />,
-                <Zap key="ico" className="w-5 h-5 text-success" />,
-                <Activity key="ico" className="w-5 h-5 text-success" />,
-              ];
-              return (
-                <div key={i} className="bg-muted/50 border border-border rounded-xl p-5">
-                  <div className="flex items-center gap-2 mb-1">
-                    {icons[i % icons.length]}
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{metric.label}</p>
-                  </div>
-                  <p className="text-2xl font-serif font-bold text-foreground mb-1">{metric.value}</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{metric.context}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* CO2 Impact */}
-      {project.co2Detail && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">CO₂ impact</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="bg-primary/5 border border-primary/20 rounded-xl p-6 flex flex-col md:flex-row items-start gap-6">
-            <div className="text-center md:text-left">
-              <p className="text-4xl font-serif font-bold text-foreground">
-                {project.co2Detail.tonnes.toLocaleString()}
-              </p>
-              <p className="text-sm text-primary">
-                tCO₂e avoided<br />per year
-              </p>
-            </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">Developer-stated annual figure.</p>
-          </div>
-        </div>
-      )}
-      <CarbonCharts document={project.submission} country={project.country} />
-      {project.euTaxonomy && <section><h2 className="mb-3 font-display text-2xl font-semibold">EU Taxonomy activity 4.15 - district heating and cooling distribution</h2></section>}
-
-      <DnshSection project={project} />
-
-      {/* Energy Mix */}
-      {project.energyMix && project.energyMix.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Primary energy source mix</h2>
-          <div className="border-t border-border mb-6" />
-          <div className="flex rounded-lg overflow-hidden h-8 mb-4">
-            {project.energyMix.map((source, i) => (
-              <div
-                key={source.source}
-                className="flex items-center justify-center text-xs font-medium text-inverse-foreground"
-                style={{
-                  width: `${source.percentage}%`,
-                  backgroundColor: i === 0 ? "var(--primary)" : i === 1 ? "var(--success)" : "var(--muted-foreground)",
-                }}
-              >
-                {source.source.split(" ")[0]} {source.percentage}%
-              </div>
-            ))}
-          </div>
-          <div className="space-y-1">
-            {project.energyMix.map((source, i) => (
-              <div key={source.source} className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="w-3 h-3 rounded-sm" style={{
-                  backgroundColor: i === 0 ? "var(--primary)" : i === 1 ? "var(--success)" : "var(--muted-foreground)",
-                }} />
-                {source.source} - {source.percentage}%
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
+/* --- Technical --- */
+function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade: InvestorGradeBundle; asOf?: string | null }) {
+  const { read, cell } = projectFields(project);
+  const answers = project.submission?.answers ?? {};
+  const metrics = projectMetrics(project.submission);
+  const cls = generationClass(metrics.supply_temperature_c);
+  const heat = answers["designHeat"] || answers["existingHeat"];
+  const tableMix = (project.energyMix ?? []).map((item) => ({ source: item.source, share: item.percentage }));
+  const mix = tableMix.length ? tableMix : parseMix(project.submission?.rows["designMix"]);
+  const parts = mix.map((item, index) => ({ label: item.source, share: item.share, value: `${item.share}%`, fill: seriesClass(index) }));
+  const temps = metrics.supply_temperature_c !== null ? `${metrics.supply_temperature_c}${metrics.return_temperature_c !== null ? `/${metrics.return_temperature_c}` : ""} \u00b0C` : null;
+  return <div className="grid gap-4">
+    <Grid2>
+      <RecordCard title="Network and supply">
+        <Reads className="mb-4" items={[
+          read("Capacity", "stage.capacity", project.capacity),
+          read(metrics.return_temperature_c !== null ? "Flow / return" : "Flow temperature", "stage.designSupply", temps),
+          read("Heat density", "stage.networkLength", metrics.linear_heat_density_mwh_m !== null ? `${metrics.linear_heat_density_mwh_m.toFixed(1)} MWh/m` : null),
+          read("Network length", "stage.networkLength", answers["networkLength"] ? `${answers["networkLength"]} km` : null),
+          read("Distribution loss", "stage.existingLoss", metrics.network_loss_pct !== null ? `${metrics.network_loss_pct}%` : null),
+          read("Generation", "stage.designSupply", cls),
+        ]} />
+        <Dl>
+          {project.technologyCards.length === 0 ? <DlRow label="Technology and heat source">{cell("technology_card.title", null)}</DlRow> :
+            project.technologyCards.map((card) => <DlRow key={card.title} label={card.title}>{card.description}</DlRow>)}
+          {(project.operatingParameters ?? []).map((param, index) => <DlRow key={`${param.parameter}-${index}`} label={param.parameter}>{param.value}</DlRow>)}
+          {(heat || !(project.operatingParameters ?? []).some((param) => /annual heat output/i.test(param.parameter))) && <DlRow label="Annual heat output" sub={heat ? "Used by linear heat density and by the emissions baseline" : undefined}>{cell("stage.designHeat", heat ? `${heat} GWh a year` : null)}</DlRow>}
+        </Dl>
+        <Src><b>Developer-stated.</b> {asOfLine("Technical information", asOf)}. Heat density is computed from the stated annual output and network length; generation class follows from the stated supply temperature.</Src>
+      </RecordCard>
+      <RecordCard title="Design energy mix">
+        {parts.length ? <>
+          <Seg tall parts={parts} label={`Design energy mix: ${parts.map((part) => `${part.label} ${part.share}%`).join(", ")}`} />
+          <Legend parts={parts} />
+        </> : <p>{cell("stage.designMix", null)}</p>}
+        <Dl className="mt-4">
+          {(project.sustainabilityMetrics ?? []).map((metric) => <DlRow key={metric.label} label={metric.label}>{metric.value}</DlRow>)}
+          <DlRow label="EED Art. 26 efficient" sub={answers["eed"] ? "Stated by the developer, not assessed by DHC Market" : undefined}>{cell("stage.eed", answers["eed"])}</DlRow>
+        </Dl>
+        <Src><b>Developer-stated</b> mix, as shares of heat delivered.</Src>
+      </RecordCard>
+    </Grid2>
+    <AssetConditionCard project={project} asOf={asOf} />
+    <ConstructionPackageSection construction={grade.construction} project={project} asOf={asOf} />
+  </div>;
 }
 
-/* ─── Documents ─── */
-function DocumentsTab() {
-  return <p className="text-sm text-muted-foreground">The developer has not published documents for this listing.</p>;
+/* --- Financial --- */
+function Dimension({ pill, figure, label, children }: { pill: ReactNode; figure: { text: string; absent: boolean }; label: string; children: ReactNode }) {
+  return <section className="min-w-0 rounded-xl border border-border bg-card p-4">
+    <div className="mb-[11px] flex gap-1.5">{pill}</div>
+    {figure.absent ? <Absent>{figure.text}</Absent> : <b className="block font-display text-[29px] font-semibold leading-none tracking-[-.035em] tabular-nums">{figure.text}</b>}
+    <span className="mt-[5px] block text-[11px] text-muted-foreground">{label}</span>
+    <Dl className="mt-[13px] border-t border-border pt-1">{children}</Dl>
+  </section>;
+}
+
+function FinancialTab({ project, grade, asOf, breakeven, numericCapex }: {
+  project: ProjectDetail; numericCapex: number | null; grade: InvestorGradeBundle; asOf?: string | null;
+  breakeven: { dscr1x: number | null; irrZero: number | null; contracted: number | null; dsraMonths?: number | null };
+}) {
+  const { field, cell, stage } = projectFields(project);
+  const answers = project.submission?.answers ?? {};
+  const t = grade.transaction;
+  const baseCase = grade.cases.find((c) => c.name === "base");
+  const downCase = grade.cases.find((c) => c.name === "downside");
+  const [minDscr, reserve] = liquidityValues({ stage: project.stage, askedFields: project.askedFields, baseMinDscr: baseCase?.min_dscr ?? null, dsraMonths: breakeven.dsraMonths ?? null });
+  const exit = [t?.exit_routes?.length ? t.exit_routes.join("; ") : null, t?.expected_hold_years != null ? `expected hold ${t.expected_hold_years} years` : null].filter(Boolean).join(", ") || null;
+  const pending = (project.publicFunding ?? []).filter((fund) => !/award|commit|grant/i.test(fund.status));
+  const uses = namedShares(t?.use_of_proceeds, "use");
+  const streams = project.revenueStreams ?? [];
+  const streamParts = streams.map((stream, index) => ({ label: [stream.stream, stream.structure, stream.counterparty].filter(Boolean).join(" \u00b7 "), share: stream.share ?? 0, value: stream.percentRevenue || undefined, fill: seriesClass(index) }));
+  const payment = paymentModelValue({ stage, askedFields: project.askedFields, value: project.paymentModel });
+  const debtAmount = Number(answers["debtAmount"]);
+  return <div className="grid gap-4">
+    <div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Dimension pill={<Pill tone="accent">Return</Pill>} label="Base equity IRR, developer-stated (base case)"
+          figure={field(baseCase?.equity_irr_pct != null ? "project_case.base.equity_irr_pct" : "project_transaction.target_equity_irr_pct", pct(baseCase?.equity_irr_pct ?? t?.target_equity_irr_pct))}>
+          <DlRow dense label="Target cash yield (base case)">{cell("stage.cashYield", answers["cashYield"] ? `${answers["cashYield"]}%` : null)}</DlRow>
+          <DlRow dense label="Return on equity">{cell("stage.returnOnEquity", null)}</DlRow>
+          <DlRow dense label="Downside IRR (downside case)">{cell(downCase?.equity_irr_pct != null ? "project_case.downside.equity_irr_pct" : "project_transaction.downside_equity_irr_pct", pct(downCase?.equity_irr_pct ?? t?.downside_equity_irr_pct))}</DlRow>
+          <DlRow dense label="Simple payback">{project.paybackPeriod ?? <Absent>Not computed: an input is missing</Absent>}</DlRow>
+        </Dimension>
+        <Dimension pill={<Pill tone="warn">Risk</Pill>} label="Gearing, debt over debt plus equity" figure={field("stage.gearing", null)}>
+          <DlRow dense label="Debt amount">{cell("stage.debtAmount", answers["debtAmount"]?.trim() && Number.isFinite(debtAmount) ? eur(debtAmount) : null)}</DlRow>
+          <DlRow dense label="Debt tenor">{cell("stage.debtTenor", answers["debtTenor"] ? `${answers["debtTenor"]} years` : null)}</DlRow>
+          <DlRow dense label="Debt status">{cell("stage.debtStatus", answers["debtStatus"])}</DlRow>
+          <DlRow dense label="Public funding not yet awarded">{pending.length ? pending.map((fund) => [fund.amount, fund.status].filter(Boolean).join(", ")).join("; ") : (project.publicFunding ?? []).length ? "None" : cell("funding.programme", null)}</DlRow>
+          <DlRow dense label="Capex at risk">{cell("stage.capexAtRisk", null)}</DlRow>
+        </Dimension>
+        <Dimension pill={<Pill tone="accent">Liquidity</Pill>} label="Minimum DSCR, developer-stated (base case)" figure={{ text: minDscr?.text ?? "", absent: minDscr?.absent ?? true }}>
+          <DlRow dense label="Reserve account">{reserve?.absent ? <Absent>{reserve.text}</Absent> : reserve?.text}</DlRow>
+          <DlRow dense label="First positive cash year">{cell("stage.firstPositiveCashYear", null)}</DlRow>
+          {project.firstRevenue && <DlRow dense label="First revenue year">{project.firstRevenue}</DlRow>}
+          <DlRow dense label="Exit assumption">{cell("project_transaction.exit_routes", exit)}</DlRow>
+        </Dimension>
+      </div>
+      <Src className="mt-3">Return, risk and liquidity, read in that order. <b>Developer-stated.</b> {asOfLine("Financial information", asOf)}. Every return and cover figure carries its case label.</Src>
+    </div>
+
+    <Grid2>
+      <RecordCard title="Where the money comes from, and where it goes">
+        {(project.capitalStack?.length ?? 0) > 0 ? <CapitalSources project={project} numericCapex={numericCapex} /> : <><Caption className="mb-[9px]">Sources</Caption><p>{cell("capital.label", null)}</p></>}
+        <Caption className="mb-[9px] mt-4">Uses</Caption>
+        {uses.length ? <Bars tight>{uses.map((use) => <BarRow key={use.name} label={use.name} value={`${use.share}%`} share={use.share} />)}</Bars> : <p>{cell("project_transaction.use_of_proceeds", null)}</p>}
+        <Src><b>Developer-stated.</b> Sources are capital stack lines as shares of total capex. Uses are the stated use of the proceeds of this raise.</Src>
+      </RecordCard>
+      <RecordCard title="Revenue, and who sets it">
+        {streams.length > 0 && <>
+          {streamParts.some((part) => part.share > 0) && <div className="mb-3"><Seg parts={streamParts} label={`Revenue by stream: ${streamParts.map((part) => `${part.label} ${part.value ?? ""}`).join(", ")}`} /></div>}
+          <Key parts={streamParts} />
+        </>}
+        <Dl className={streams.length ? "mt-3.5" : ""}>
+          <DlRow label="Payment model" sub={payment.explanation ?? undefined}>{payment.absent ? <Absent>{payment.text}</Absent> : payment.text}</DlRow>
+          {answers["revenueModel"] && <DlRow label="Revenue model">{answers["revenueModel"]}</DlRow>}
+          {answers["regulated"] && <DlRow label="Price regulated or capped">{answers["regulated"] === "yes" ? "Yes" : answers["regulated"] === "no" ? "No" : answers["regulated"]}</DlRow>}
+          {answers["tariff"] && <DlRow label="Current heat price or tariff">EUR {answers["tariff"]} per MWh</DlRow>}
+          <MarginRows margin={grade.margin} project={project} />
+        </Dl>
+        <MarginNote margin={grade.margin} />
+        <Src><b>Developer-stated.</b> The payment model is asked from feasibility. It says who pays, and so who carries demand risk.</Src>
+      </RecordCard>
+    </Grid2>
+
+    <CasesSection cases={grade.cases} project={project} breakeven={breakeven} />
+
+    {project.risks && project.risks.length > 0 && <RecordCard title="Risks the developer names">
+      <Dl>{project.risks.map((risk) => <DlRow key={risk.title} label={risk.title}>{risk.description}</DlRow>)}</Dl>
+      <Src><b>Developer-stated.</b> No severity is collected or shown.</Src>
+    </RecordCard>}
+
+    <BenchmarkPanel document={project.submission} />
+  </div>;
+}
+
+/* --- Structure --- */
+function StructureTab({ project, grade, asOf }: { project: ProjectDetail; grade: InvestorGradeBundle; asOf?: string | null }) {
+  const owners = ownershipRows(grade.transaction?.post_money_ownership);
+  const date = grade.transaction?.as_of ?? asOf;
+  const ownerParts = owners.map((owner, index) => ({ label: owner.name, share: owner.share, value: `${owner.share}%`, fill: seriesClass(index) }));
+  return <div className="grid gap-4">
+    <StructureBoxes document={project.submission} stage={project.submission?.stage || project.stage} />
+    <LockInSection project={project} asOf={asOf} />
+    {owners.length > 0 && <RecordCard title="Ownership after the transaction">
+      <Seg tall parts={ownerParts} label={`Developer-stated ownership shares: ${owners.map((owner) => `${owner.name} ${owner.share}%`).join(", ")}`} />
+      <Key parts={ownerParts} />
+      <Src><b>Developer-stated.</b>{date ? ` ${asOfLine("Ownership", date)}.` : ""}</Src>
+    </RecordCard>}
+    <Grid2>
+      {isCountryCode(project.country) && <CountryProfilePanel code={project.country} linkToCountry record />}
+      <CountryComparison country={project.country} />
+    </Grid2>
+  </div>;
+}
+
+/* --- Sustainability --- */
+function SustainabilityTab({ project, asOf }: { project: ProjectDetail; asOf?: string | null }) {
+  const stated: Read[] = [
+    ...(project.sustainabilityMetrics ?? []).map((metric) => ({ label: metric.label, value: metric.value })),
+    ...(project.co2Detail ? [{ label: "tCO2e avoided a year", value: project.co2Detail.tonnes.toLocaleString("en-GB") }] : []),
+  ];
+  return <div className="grid gap-4">
+    <CarbonCharts document={project.submission} country={project.country} />
+    <DnshSection project={project} />
+    {(stated.length > 0 || project.euTaxonomy) && <RecordCard title="Developer-stated sustainability figures">
+      {stated.length > 0 && <Reads items={stated} />}
+      {project.euTaxonomy && <p className={`${stated.length ? "mt-3.5 " : ""}text-[13px]`}>EU Taxonomy activity 4.15, district heating and cooling distribution.</p>}
+      <Src><b>Developer-stated</b>, not the computed figures above.{asOf ? ` ${asOfLine("Sustainability information", asOf)}.` : ""}</Src>
+    </RecordCard>}
+  </div>;
 }
 
 export default ProjectTabContent;

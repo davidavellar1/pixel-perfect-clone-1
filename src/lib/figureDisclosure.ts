@@ -31,3 +31,14 @@ export function ownershipRows(value: unknown) {
       ? [{ name: row.holder, share }] : [];
   });
 }
+
+/** Rows of a stored name and percentage list, such as use of proceeds or drawdown tranches. Unreadable entries are left out. */
+export function namedShares(value: unknown, nameKey: string) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry: unknown) => {
+    if (!entry || typeof entry !== "object") return [];
+    const row = entry as Record<string, unknown>;
+    const name = row[nameKey]; const share = typeof row["pct"] === "number" ? row["pct"] : NaN;
+    return typeof name === "string" && name.trim() && Number.isFinite(share) && share >= 0 && share <= 100 ? [{ name, share }] : [];
+  });
+}
