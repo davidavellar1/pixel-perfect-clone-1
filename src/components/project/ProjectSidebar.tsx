@@ -2,7 +2,6 @@ import { Link } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import { ProjectDetail } from "@/lib/blankProject";
 import { Building2, CheckCircle } from "lucide-react";
-import { publicFundingTotal } from "@/lib/figureDisclosure";
 
 interface ProjectSidebarProps {
   project: ProjectDetail;
@@ -151,36 +150,6 @@ const ProjectSidebar = ({
         </div>
       )}
 
-      {/* Public Funding */}
-      {project.publicFunding && project.publicFunding.length > 0 && (
-        <div className="bg-info-soft rounded-xl border border-info p-6">
-          <h3 className="text-base font-serif font-bold text-info mb-4">Public funding</h3>
-          <div className="space-y-3">
-            {project.publicFunding.map((fund) => (
-              <div key={fund.source} className="flex justify-between items-center">
-                <span className="text-sm text-info">{fund.source}</span>
-                <span className="text-sm font-bold text-info">
-                  {fund.amount} ✓ {fund.status}
-                </span>
-              </div>
-            ))}
-          </div>
-          {project.publicFunding.some((fund) => fund.numericAmount != null) && (
-            <p className="text-xs text-info mt-3 leading-relaxed">
-              Developer-stated public co-financing: {new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(publicFundingTotal(project.publicFunding))}.
-            </p>
-          )}
-          <Button
-            variant="outline"
-            className="w-full mt-4 rounded-full border-info text-info hover:bg-info-soft"
-            asChild
-          >
-            <Link to={context === "app" ? "/app/public-funding" : "/public-funding"}>
-              Explore public funding hub
-            </Link>
-          </Button>
-        </div>
-      )}
     </div>
   );
 };

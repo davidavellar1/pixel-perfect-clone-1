@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ProjectDetail } from "@/lib/blankProject";
 import { ownershipRows } from "@/lib/figureDisclosure";
 import { asOfLine, eur } from "@/data/investorGrade";
@@ -16,6 +17,10 @@ import { AssetConditionCard, PaymentModelRow } from "./PaymentAndCondition";
 import CarbonCharts from "./CarbonCharts";
 import BenchmarkPanel from "./BenchmarkPanel";
 import CountryProfilePanel from "@/components/country/CountryProfilePanel";
+import ProjectTimeline from "./ProjectTimeline";
+import CapitalStack from "./CapitalStack";
+import ProjectPublicFunding from "./ProjectPublicFunding";
+import ResponseRecord from "./ResponseRecord";
 
 export type DataRoomStatus = "none" | "pending" | "approved";
 
@@ -55,7 +60,7 @@ const ProjectTabContent = ({
   userId = null,
 }: ProjectTabContentProps) => {
   if (!granted && !isOwner && activeTab !== "Summary") return <p className="text-sm text-muted-foreground">Opens when the developer accepts your request.</p>;
-  if (activeTab === "Summary") return <OverviewTab project={project} grade={grade} numericCapex={numericCapex} granted={granted} asOf={asOf.financial} />;
+  if (activeTab === "Summary") return <OverviewTab project={project} grade={grade} numericCapex={numericCapex} granted={granted} asOf={asOf.financial} projectId={projectId} />;
   if (activeTab === "Transaction") return <TransactionTab grade={grade} project={project} asOf={asOf.financial} />;
   if (activeTab === "Technical") return <TechnicalTab project={project} grade={grade} asOf={asOf.technical} />;
   if (activeTab === "Financial") {
@@ -84,11 +89,17 @@ const ProjectTabContent = ({
 };
 
 /* ─── Overview ─── */
-function OverviewTab({ project, grade, numericCapex, granted, asOf }: { project: ProjectDetail; grade: InvestorGradeBundle; numericCapex: number | null; granted: boolean; asOf?: string | null }) {
+const LOCKED = "Opens when the developer accepts your request.";
+function SummarySection({ title, children }: { title: string; children: ReactNode }) {
+  return <section><h2 className="mb-3 font-serif text-2xl font-bold text-foreground">{title}</h2><div className="mb-4 border-t border-border" />{children}</section>;
+}
+function OverviewTab({ project, grade, numericCapex, granted, asOf, projectId }: { project: ProjectDetail; grade: InvestorGradeBundle; numericCapex: number | null; granted: boolean; asOf?: string | null; projectId?: string | undefined }) {
+  const absent = (fieldKey: string, reason?: "not_applicable") => <p className="text-sm text-muted-foreground">{granted ? <ProjectFieldValue fieldKey={fieldKey} stage={project.stage} askedFields={project.askedFields} {...(reason ? { reason } : {})} /> : LOCKED}</p>;
+  const hasStack = granted && (project.capitalStack?.length ?? 0) > 0;
+  const hasFunding = granted && (project.publicFunding?.length ?? 0) > 0;
   return (
     <div className="space-y-10">
-      {granted ? <OfftakeLadderBar ladder={grade.ladder} /> : <section><h2 className="mb-3 font-serif text-2xl font-bold text-foreground">Offtake commitment ladder</h2><p className="text-sm text-muted-foreground">Opens when the developer accepts your request.</p></section>}
-      {/* Project Summary */}
+      {/* a. Project summary */}
       <div>
         <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Project summary</h2>
         <div className="border-t border-border mb-4" />
@@ -100,44 +111,29 @@ function OverviewTab({ project, grade, numericCapex, granted, asOf }: { project:
         )}
       </div>
 
-      {/* Development Timeline */}
-      <div>
-        <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Development timeline</h2>
-        <div className="border-t border-border mb-6" />
-        {project.timeline.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border bg-muted/40 px-5 py-6 text-sm text-muted-foreground">
-            {granted ? <ProjectFieldValue fieldKey="milestone.label" stage={project.stage} askedFields={project.askedFields} /> : "Opens when the developer accepts your request."}
-          </p>
-        ) : (
-        <div className="relative ml-4">
-          <div className="absolute left-3 top-3 bottom-3 w-px bg-border" />
-          {project.timeline.map((step, i) => (
-            <div key={i} className="relative pl-10 pb-10 last:pb-0">
-              <div className={`absolute left-0.5 top-1 w-5 h-5 rounded-full flex items-center justify-center ${
-                step.status === "completed"
-                  ? "bg-primary"
-                  : step.status === "in_progress"
-                  ? "border-2 border-primary bg-background"
-                  : "border-2 border-muted-foreground/30 bg-background"
-              }`}>
-                {step.status === "in_progress" && <div className="w-2 h-2 rounded-full bg-primary" />}
-              </div>
-              <h4 className="text-base font-bold text-foreground">{step.title}</h4>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {step.status === "completed" && "Completed · "}
-                {step.status === "in_progress" && "In progress · "}
-                {step.status === "planned" && "Planned · "}
-                {step.date}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{step.description}</p>
-            </div>
-          ))}
-        </div>
-        )}
-      </div>
+      {/* b. Timeline */}
+      <ProjectTimeline project={project} granted={granted} />
+
+      {/* c. Capital stack against capex: compact here, full on Financial */}
+      {hasStack ? <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} compact /> : <SummarySection title="Capital stack against capex">{absent("capital.label")}</SummarySection>}
+
+      {/* d. Offtake ladder */}
+      {granted ? <OfftakeLadderBar ladder={grade.ladder} /> : <SummarySection title="Offtake commitment ladder"><p className="text-sm text-muted-foreground">{LOCKED}</p></SummarySection>}
+
+      {/* e. Country library: compact here, full on Structure */}
+      {/^[A-Za-z]{2}$/.test(project.country.trim()) && <CountryProfilePanel code={project.country} linkToCountry compact />}
+
+      {/* f. Public funding on this project */}
+      <SummarySection title="Public funding on this project">
+        {hasFunding ? <ProjectPublicFunding project={project} /> : absent("funding.programme", project.submission?.answers["fundingPlan"] === "none" ? "not_applicable" : undefined)}
+      </SummarySection>
+
+      {/* g. Developer response record */}
+      <SummarySection title="Developer response record">
+        {granted && projectId ? <><p className="mb-3 text-xs text-muted-foreground">How the developer has handled investor questions on this project. Counts only.</p><ResponseRecord projectId={projectId} /></> : <p className="text-sm text-muted-foreground">{LOCKED}</p>}
+      </SummarySection>
 
       {granted && numericCapex != null && <ProjectCharts capexNum={numericCapex} granted={granted} energyMix={project.energyMix ?? []} asOf={asOf} />}
-
     </div>
   );
 }
@@ -196,40 +192,6 @@ function TechnicalTab({ project, grade, asOf }: { project: ProjectDetail; grade:
         </div>
       )}
 
-      <div>
-        <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Development timeline</h2>
-        <div className="border-t border-border mb-6" />
-        {project.timeline.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border bg-muted/40 px-5 py-6 text-sm text-muted-foreground">
-            <ProjectFieldValue fieldKey="milestone.label" stage={project.stage} askedFields={project.askedFields} />
-          </p>
-        ) : (
-        <div className="relative ml-4">
-          <div className="absolute left-3 top-3 bottom-3 w-px bg-border" />
-          {project.timeline.map((step, i) => (
-            <div key={i} className="relative pl-10 pb-10 last:pb-0">
-              <div className={`absolute left-0.5 top-1 w-5 h-5 rounded-full flex items-center justify-center ${
-                step.status === "completed"
-                  ? "bg-primary"
-                  : step.status === "in_progress"
-                  ? "border-2 border-primary bg-background"
-                  : "border-2 border-muted-foreground/30 bg-background"
-              }`}>
-                {step.status === "in_progress" && <div className="w-2 h-2 rounded-full bg-primary" />}
-              </div>
-              <h4 className="text-base font-bold text-foreground">{step.title}</h4>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {step.status === "completed" && "Completed · "}
-                {step.status === "in_progress" && "In progress · "}
-                {step.status === "planned" && "Planned · "}
-                {step.date}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{step.description}</p>
-            </div>
-          ))}
-        </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -253,44 +215,7 @@ function FinancialTab({
   return (
     <div className="space-y-10">
       <MarginSection margin={grade.margin} project={project} asOf={asOf} />
-      {/* Capital Stack */}
-      {granted && project.capitalStack && project.capitalStack.length > 0 && (
-        <div>
-          <h2 className="text-2xl font-serif font-bold text-foreground mb-3">Capital stack</h2>
-          <p className="mb-3 text-xs text-muted-foreground">Developer-stated.{asOf ? ` ${asOfLine("Financial information", asOf)}.` : ""}</p>
-          <div className="border-t border-border mb-6" />
-          <div className="bg-muted/50 border border-border rounded-xl p-6">
-            <p className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase mb-4">
-              TOTAL PROJECT FINANCING{numericCapex != null ? ` - ${eur(numericCapex)}` : ""}
-            </p>
-            <div className="flex rounded-lg overflow-hidden h-10 mb-6">
-              {project.capitalStack.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-center text-xs font-medium text-inverse-foreground"
-                  style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
-                >
-                  {item.label} {item.percentage}%
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {project.capitalStack.map((item) => (
-                <div key={item.label} className="bg-card border border-border rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-sm font-bold text-foreground">{item.label}</span>
-                    </div>
-                    <span className="text-sm font-bold text-foreground">{item.amount}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{item.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {granted && <CapitalStack project={project} numericCapex={numericCapex} asOf={asOf} />}
 
       <CasesSection cases={grade.cases} project={project} breakeven={breakeven} />
       <LiquiditySection cases={grade.cases} project={project} dsraMonths={breakeven.dsraMonths ?? null} />

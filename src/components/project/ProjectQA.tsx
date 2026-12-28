@@ -1,3 +1,4 @@
+import ResponseRecord from "./ResponseRecord";
 import { useCallback, useEffect, useState } from "react";
 import { MessageSquare, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +35,7 @@ const ProjectQA = ({ projectId, userId, isOwner }: ProjectQAProps) => {
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [record, setRecord] = useState<{median_hours:number|null;declined_count:number;open_count:number}|null>(null);
+  const [recordKey, setRecordKey] = useState(0);
 
   const load = useCallback(async () => {
     if (!projectId) return;
@@ -49,7 +50,7 @@ const ProjectQA = ({ projectId, userId, isOwner }: ProjectQAProps) => {
       return;
     }
     setQuestions(data ?? []);
-    const result=await supabase.rpc("question_response_record",{_project_id:projectId});setRecord(result.data?.[0]??null);
+    setRecordKey((key) => key + 1);
   }, [projectId]);
 
   useEffect(() => {
@@ -96,7 +97,7 @@ const ProjectQA = ({ projectId, userId, isOwner }: ProjectQAProps) => {
 
   return (
     <Section>
-      {record && <dl className="mb-6 flex flex-wrap gap-6 border-b border-border pb-4">{record.median_hours!==null&&<div><dt className="text-xs text-muted-foreground">Median response time, all project questions</dt><dd>{record.median_hours.toFixed(1)} hours</dd></div>}<div><dt className="text-xs text-muted-foreground">Declined</dt><dd>{record.declined_count}</dd></div><div><dt className="text-xs text-muted-foreground">Open now</dt><dd>{record.open_count}</dd></div></dl>}
+      <ResponseRecord projectId={projectId} refreshKey={recordKey} className="mb-6 border-b border-border pb-4" />
       {questions === null ? (
         <div className="space-y-3">
           <Skeleton className="h-24 w-full rounded-xl" />

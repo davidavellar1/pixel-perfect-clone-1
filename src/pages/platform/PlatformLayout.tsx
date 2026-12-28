@@ -54,7 +54,7 @@ function WorkspaceShell() {
       <SidebarHeader className="border-b border-sidebar-border p-3">
         <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:flex-col">
           <Link to="/app" aria-label="DHC Market, platform home" className="flex min-w-0 items-center gap-2.5 rounded-md outline-hidden ring-sidebar-ring focus-visible:ring-2">
-            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary font-display text-base font-bold text-sidebar-primary-foreground">D</span>
+            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[15px] w-[15px]" aria-hidden="true"><path d="M12 3c3.2 3.1 4.8 5.8 4.8 8.2A4.8 4.8 0 0 1 12 16a4.8 4.8 0 0 1-4.8-4.8C7.2 8.8 8.8 6.1 12 3z" /><path d="M8 20h8" /></svg></span>
             <span className="truncate font-display text-lg font-bold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">DHC <span className="text-accent">Market</span></span>
           </Link>
           <Tooltip><TooltipTrigger asChild>

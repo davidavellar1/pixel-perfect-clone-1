@@ -4,9 +4,11 @@ import { useCountryProfile } from "@/hooks/useCountryProfile";
 import { countryName } from "@/lib/news/regions";
 
 /** Country library panel: each value with its source and vintage, or the typed absence copy. */
-export default function CountryProfilePanel({ code, linkToCountry = false }: { code: string; linkToCountry?: boolean }) {
+export default function CountryProfilePanel({ code, linkToCountry = false, compact = false }: { code: string; linkToCountry?: boolean; compact?: boolean }) {
   const { row, loading, failed } = useCountryProfile(code);
-  const facts = countryFacts(row);
+  const all = countryFacts(row);
+  /** Compact shows the four regulatory facts; the full panel and the country page carry the rest. */
+  const facts = compact ? all.slice(0, 4) : all;
   const cc = code.trim().toUpperCase();
   return <section aria-labelledby={`country-${cc}`} className="rounded-lg border border-border bg-card p-5">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -22,5 +24,6 @@ export default function CountryProfilePanel({ code, linkToCountry = false }: { c
           {fact.source && <span className="mt-0.5 block text-xs text-muted-foreground"><a href={fact.source.url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline">{fact.source.title}</a>, data year {fact.source.year}, {fact.source.confidence} confidence</span>}
         </>}</dd>
       </div>)}</dl>}
+    {compact && !loading && !failed && <p className="mt-3 text-xs text-muted-foreground">{all.length - facts.length} further values are on the Structure tab and the country page.</p>}
   </section>;
 }
